@@ -130,6 +130,7 @@ class Score {
 export class Sound {
   private score?: Score;
   private on = false;
+  private rest = 0;
 
   constructor() {
     const button = document.querySelector<HTMLButtonElement>('.sound')!;
@@ -137,14 +138,23 @@ export class Sound {
     button.addEventListener('click', () => {
       this.on = !this.on;
       this.score ??= new Score();
-      void this.score.ctx.resume();
-      this.score.fade(this.on ? 0.8 : 0);
+      this.play(this.on);
       button.setAttribute('aria-pressed', String(this.on));
       text.textContent = this.on ? 'Sound is on' : 'Sound is off';
     });
     document.addEventListener('visibilitychange', () => {
-      if (this.on && this.score) this.score.fade(document.hidden ? 0 : 0.8);
+      if (this.on) this.play(!document.hidden);
     });
+  }
+
+  /** Fades in or out, and stops the audio engine once it is silent. */
+  private play(audible: boolean) {
+    const { score } = this;
+    if (!score) return;
+    clearTimeout(this.rest);
+    if (audible) void score.ctx.resume();
+    else this.rest = window.setTimeout(() => void score.ctx.suspend(), 1200);
+    score.fade(audible ? 0.8 : 0);
   }
 
   update(chapter: number, local: number, warp: number, red: number, dt: number) {
