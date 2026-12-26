@@ -28,7 +28,7 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/shoot.mjs`. Stack:
 - Decision: the cosmic web is a real particle-mesh simulation (128 cubed particles, 160 cubed mesh). Gas maps at three epochs plus particle displacements let the scroll run it backwards.
 - Decision: the counter in the "Before galaxies" chapter follows a table matched to the lines on screen, because a plain curve showed 800 million years under "there is no Earth".
 - Finding: Lightning CSS folds `translate: none` into `transform` when both share a rule, which broke the fallback only in production builds.
-- Checks on the production build: `node tools/walk.mjs` all good (18 checks: jumps, deep link, birthday form, sound state, reduced motion, no WebGL, no console errors). `pnpm test` 33/33. `tsc --noEmit` clean.
-- Frame time at 1920x1080 on an AMD Radeon 860M (`tools/pace.mjs`): 6 to 19 ms per frame across all chapters.
+- Checks on the production build: `node tools/walk.mjs` all good (19 checks: jumps, deep link, birthday form, sound state, reduced motion, no WebGL, no console errors). `pnpm test` 33/33. `tsc --noEmit` clean.
+- Frame time at 1920x1080 on an AMD Radeon 860M (`tools/pace.mjs`): 6 to 18 ms per frame across all chapters, on the final build.
 - Not checked: Firefox, Safari and physical phones; the sound was exercised but not listened to.
 - Size: about 5,900 lines including generated data and the lockfile. Delivery is ask-on-risk and nothing is pushed.
