@@ -34,3 +34,9 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/shoot.mjs`. Stack:
 - Size: about 5,900 lines including generated data and the lockfile. Delivery is ask-on-risk and nothing is pushed.
 - L3 (2026-12-26): "1" (granted the native review of the page-level range, ecbc9b3..ccabe46).
 - Review finding, fixed: when the first scene failed to load, the text fallback showed but the wheel and its links did nothing, because Lenis and the link handler waited for a loop that never started. They are now shut down on that path. RED: two new checks in `tools/walk.mjs` failed. GREEN: 21/21 on development and production builds, `pnpm test` 33/33, `tsc --noEmit` clean.
+- Review outcome: approved after that one correction (45a564e) and acknowledged. Commits c777c88..ecbc9b3 were not reviewed by the tool, because the whole branch exceeds its size limit.
+- Follow-up fixes from the review's non-blocking notes:
+  - The counter jumped between "First light" and "Home", and also between Andromeda and "Before galaxies". Its rules are now the tested `chapterAge` (87efb68).
+  - Durations could read "1 hour 60 min". `spokenDuration` rounds before splitting (87efb68).
+  - A failed script, a first scene that takes over a minute, or a failed star list now shows the text or a message. The audio engine rests while the sound is off, and `tools/sheet.sh` reports failed shots.
+- Checks after the fixes: RED seen for each one. GREEN: `pnpm test` 51/51, `tools/walk.mjs` 25/25 on development and production builds, `tsc --noEmit` clean.
