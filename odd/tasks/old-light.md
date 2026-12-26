@@ -30,7 +30,7 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/shoot.mjs`. Stack:
 - Finding: Lightning CSS folds `translate: none` into `transform` when both share a rule, which broke the fallback only in production builds.
 - Checks on the production build: `node tools/walk.mjs` all good (19 checks: jumps, deep link, birthday form, sound state, reduced motion, no WebGL, no console errors). `pnpm test` 33/33. `tsc --noEmit` clean.
 - Frame time at 1920x1080 on an AMD Radeon 860M (`tools/pace.mjs`): 6 to 18 ms per frame across all chapters, on the final build.
-- Not checked: Firefox, Safari and physical phones; the sound was exercised but not listened to.
+- Not checked: Safari and physical phones; the sound was exercised but not listened to. Firefox was checked later, see below.
 - Size: about 5,900 lines including generated data and the lockfile. Delivery is ask-on-risk and nothing is pushed.
 - L3 (2026-12-26): "1" (granted the native review of the page-level range, ecbc9b3..ccabe46).
 - Review finding, fixed: when the first scene failed to load, the text fallback showed but the wheel and its links did nothing, because Lenis and the link handler waited for a loop that never started. They are now shut down on that path. RED: two new checks in `tools/walk.mjs` failed. GREEN: 21/21 on development and production builds, `pnpm test` 33/33, `tsc --noEmit` clean.
@@ -40,3 +40,7 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/shoot.mjs`. Stack:
   - Durations could read "1 hour 60 min". `spokenDuration` rounds before splitting (87efb68).
   - A failed script, a first scene that takes over a minute, or a failed star list now shows the text or a message. The audio engine rests while the sound is off, and `tools/sheet.sh` reports failed shots.
 - Checks after the fixes: RED seen for each one. GREEN: `pnpm test` 51/51, `tools/walk.mjs` 25/25 on development and production builds, `tsc --noEmit` clean.
+- L4 (2026-12-26): "1" (granted the native review of the follow-up fixes, 45a564e..a32cf07). Outcome: approved without a correction and acknowledged.
+- From its notes: `tools/walk.mjs` now checks that the text is visible in each fallback, and that searching again works once the star list can load. The stylesheet is linked from `index.html`, so the fallback also works on the development server when the code cannot load.
+- Firefox (headless, production build): all 12 chapters render without errors, and the birthday search recovers after a failed download.
+- Checks: `tools/walk.mjs` 27/27 on development and production builds, `pnpm test` 51/51, `tsc --noEmit` clean.

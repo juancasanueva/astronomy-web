@@ -31,7 +31,11 @@ const intercept = (pattern, answer) => async (page) => {
   page.on('request', (r) => (pattern.test(new URL(r.url()).pathname) ? answer(r) : r.continue()));
 };
 const refuse = (r) => r.abort();
-const fallback = (page) => page.waitForFunction(() => document.documentElement.classList.contains('no-gl'), { timeout: 20000 }).then(() => true, () => false);
+const fallback = (page) =>
+  page.waitForFunction(() => {
+    const style = (e) => getComputedStyle(e);
+    return style(document.querySelector('.loading')).display === 'none' && [...document.querySelectorAll('.beat')].every((b) => style(b).visibility === 'visible' && style(b).opacity === '1');
+  }, { timeout: 20000 }).then(() => true, () => false);
 const clean = (page, when) => check(`no errors ${when}`, !page.errors.length, page.errors.slice(0, 3).join(' | '));
 
 const settle = (run) => run.catch((e) => check('ran to the end', false, String(e)));
@@ -142,7 +146,7 @@ async function withoutWebGL() {
 async function brokenScene() {
   const browser = await launch();
   const page = await open(browser, '', intercept(/^\/(models|tex|data)\//, refuse));
-  await fallback(page);
+  check('when the first scene cannot load, the text shows', await fallback(page));
   await page.mouse.move(700, 400);
   for (let i = 0; i < 8; i++) {
     await page.mouse.wheel({ deltaY: 400 });
@@ -180,13 +184,19 @@ async function stalledScene() {
 
 async function brokenBirthday() {
   const browser = await launch();
-  const page = await open(browser, '#birthday', intercept(/near-stars/, refuse));
+  let online = false;
+  const page = await open(browser, '#birthday', intercept(/near-stars/, (r) => (online ? r.continue() : r.abort())));
   await ready(page);
   await wait(1500);
   await page.type('#year', '1984');
   await wait(600);
   const said = await text(page, '.birth__result');
   check('when the star list cannot load, the form says so', /try again/i.test(said), said);
+  online = true;
+  await page.keyboard.press('Enter');
+  await wait(1200);
+  const then = await text(page, '.birth__result');
+  check('and trying again works once the connection is back', /light-years away/.test(then), then.slice(0, 60));
   await browser.close();
 }
 

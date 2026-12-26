@@ -12,6 +12,7 @@
       // The text is already in this file: show it if the code that lifts the cover cannot load.
       addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.add('no-gl'), true);
     </script>
+    <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>

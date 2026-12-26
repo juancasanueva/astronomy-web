@@ -1,5 +1,4 @@
 import Lenis from 'lenis';
-import './style.css';
 import { Experience } from './core/experience';
 import { locate, type Span } from './core/timeline';
 import type { NearStar } from './core/birthstar';
