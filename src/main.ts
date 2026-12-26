@@ -1,0 +1,156 @@
+import Lenis from 'lenis';
+import './style.css';
+import { Experience } from './core/experience';
+import { locate, type Span } from './core/timeline';
+import type { NearStar } from './core/birthstar';
+import { YEAR } from './core/lookback';
+import { createStages } from './scenes';
+import { birthForm } from './ui/birth';
+import { Hud } from './ui/hud';
+import { liveNumbers } from './ui/live';
+import { Sound } from './ui/sound';
+
+const root = document.documentElement;
+const sections = [...document.querySelectorAll<HTMLElement>('.chapter')];
+const beats = sections.map((s) =>
+  [...s.querySelectorAll<HTMLElement>('.beat')].map((el) => {
+    const [from, to] = el.dataset.at!.split(' ').map(Number) as [number, number];
+    return { el, from, to };
+  }),
+);
+
+function supportsWebGL() {
+  try {
+    return !!document.createElement('canvas').getContext('webgl2');
+  } catch {
+    return false;
+  }
+}
+
+const live = liveNumbers();
+let showStar: (star: NearStar) => void = () => {};
+birthForm((star) => showStar(star));
+
+function start() {
+  const canvas = document.querySelector<HTMLCanvasElement>('#gl')!;
+  const { stages, plate } = createStages();
+  showStar = (star) => {
+    plate.aim(star.ra, star.dec);
+    live.lookbacks[sections.findIndex((s) => s.id === 'birthday')] = star.ly * YEAR;
+  };
+  const world = new Experience(canvas, stages);
+  const hud = new Hud(sections, live.lookbacks);
+  const sound = new Sound();
+  const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: !world.calm });
+
+  let spans: Span[] = [];
+  const measure = () => {
+    spans = sections.map((s) => ({ start: s.offsetTop, end: s.offsetTop + s.offsetHeight }));
+  };
+  measure();
+  addEventListener('resize', measure);
+
+  // Jumping: warp up, cut at the peak, warp down again.
+  let jump: { to: number; age: number; cut: boolean } | undefined;
+  const go = (id: string) => {
+    const i = sections.findIndex((s) => s.id === id);
+    if (i < 0) return;
+    void world.prepare(i);
+    const span = spans[i]!;
+    const to = i === 0 ? 0 : span.start + (span.end - span.start) * 0.17;
+    if (world.calm) lenis.scrollTo(to, { immediate: true, force: true });
+    else jump = { to, age: 0, cut: false };
+    history.replaceState(null, '', `#${id}`);
+  };
+  document.addEventListener('click', (e) => {
+    const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+    if (!link) return;
+    e.preventDefault();
+    go(link.hash.slice(1));
+  });
+
+  const caption = document.querySelector('[data-caption]')!;
+  let last = performance.now();
+  let lastY = 0;
+  const loop = (now: number) => {
+    requestAnimationFrame(loop);
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    lenis.raf(now);
+    const y = lenis.animatedScroll;
+    const reach = innerHeight * 0.42;
+    const place = locate(spans, y, reach);
+    let warp = place.warp;
+    if (jump) {
+      jump.age += dt;
+      warp = Math.max(warp, Math.sin(Math.min(1, jump.age / 1.5) * Math.PI) ** 0.8);
+      if (!jump.cut && jump.age >= 0.75) {
+        jump.cut = true;
+        lenis.scrollTo(jump.to, { immediate: true, force: true });
+      }
+      if (jump.age >= 1.5) jump = undefined;
+    }
+    const speed = Math.min(1, Math.abs(y - lastY) / (innerHeight * 0.08));
+    lastY = y;
+    const age = hud.update(place, warp);
+    world.frame(place.index, place.local, warp, age, speed, now / 1000, dt);
+    // Every chapter, not just the current one: a jump can leave any of them mid-sentence.
+    beats.forEach((list, i) => list.forEach(({ el, from, to }) => {
+      const on = i === place.index && place.local >= from && place.local < to && warp < 0.6;
+      el.classList.toggle('on', on);
+      el.classList.toggle('past', place.local >= to);
+      el.toggleAttribute('inert', !on);
+    }));
+    caption.classList.toggle('on', sections[place.index]!.id === 'birthday' && place.local > 0.14 && place.local < 0.9);
+    root.classList.toggle('on-plate', sections[place.index]!.id === 'birthday' && warp < 0.5);
+    root.classList.toggle('on-light', sections[place.index]!.id === 'firstlight' && place.local > 0.09);
+    sound.update(place.index, place.local, warp, age, dt);
+    live.tick(now);
+  };
+
+  const cover = document.querySelector<HTMLElement>('.loading')!;
+  let fake = 0;
+  const creep = setInterval(() => cover.style.setProperty('--load', `${(fake = fake + (92 - fake) * 0.12)}%`), 120);
+  const first = Math.max(0, sections.findIndex((s) => `#${s.id}` === location.hash));
+  void document.fonts.load('520 20px "Anybody Variable"');
+  world.prepare(first).then(async () => {
+    clearInterval(creep);
+    cover.style.setProperty('--load', '100%');
+    cover.classList.add('done');
+    document.querySelector<HTMLElement>('.hud')!.hidden = false;
+    if (first > 0) {
+      const s = spans[first]!;
+      lenis.scrollTo(s.start + (s.end - s.start) * 0.17, { immediate: true, force: true });
+    } else scrollTo(0, 0);
+    requestAnimationFrame(loop);
+    // The rest arrives in travelling order while the first scene plays.
+    for (let i = 1; i < stages.length; i++) await world.prepare((first + i) % stages.length).catch((e) => console.error(e));
+  }, fail);
+
+  if (import.meta.env.DEV || location.search.includes('shoot')) {
+    Object.assign(window, {
+      shoot: async (id: string, t: number) => {
+        const i = sections.findIndex((s) => s.id === id);
+        await world.prepare(i);
+        const s = spans[i]!;
+        lenis.scrollTo(s.start + (s.end - s.start) * t, { immediate: true, force: true });
+      },
+      world,
+    });
+  }
+}
+
+function fail(error?: unknown) {
+  if (error) console.error(error);
+  root.classList.add('no-gl');
+  setInterval(() => live.tick(performance.now()), 1000);
+}
+
+history.scrollRestoration = 'manual';
+if (supportsWebGL()) {
+  try {
+    start();
+  } catch (e) {
+    fail(e);
+  }
+} else fail();

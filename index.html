@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Old Light: a journey back through the night sky</title>
+    <meta name="description" content="Looking up is looking back. Follow starlight from a mountaintop observatory to the first light in the universe, 13.8 billion years ago." />
+    <meta name="theme-color" content="#05070b" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Cpath d='M16 3l2.2 10.8L29 16l-10.8 2.2L16 29l-2.2-10.8L3 16l10.8-2.2z' fill='%23ffd9a0'/%3E%3C/svg%3E" />
+    <script>document.documentElement.classList.add('js');</script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <a class="skip" href="#moon">Skip to the journey</a>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="loading" role="status"><span class="loading__bar"></span><span class="loading__text">Opening the dome</span></div>
+
+    <main>
+      <section class="chapter" id="observatory" data-name="Observatory" style="--len: 3.4">
+        <div class="frame">
+          <h1 class="hero-title">Old Light</h1>
+          <div class="beat beat--low beat--hero" data-at="-1 .20">
+            <p class="lead">Nothing you see in the night sky is happening now. Light takes time to arrive, so looking up is looking back.</p>
+            <p class="hint">Scroll to travel 13.8 billion years</p>
+          </div>
+          <div class="beat beat--left" data-at=".40 .74">
+            <p class="lead">A telescope is a time machine that only goes one way. The farther it sees, the older the light it catches.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="moon" data-name="The Moon" style="--len: 3.4">
+        <div class="frame">
+          <div class="beat beat--left" data-at=".10 .52">
+            <h2>The Moon, <span class="ago"><span data-live="moon">1.28</span> seconds ago</span></h2>
+            <p>Apollo astronauts lived with this delay. Every answer from Houston came back at least 2.6 seconds late, the time light needs to get here and back.</p>
+          </div>
+          <div class="beat beat--left" data-at=".56 .92">
+            <p class="lead">This is the far side, the one that never faces home.</p>
+            <p>Every crater here is real, shaped from laser measurements by NASA’s Lunar Reconnaissance Orbiter. The blue one behind it is everyone you know.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="sun" data-name="The Sun" style="--len: 3.2">
+        <div class="frame">
+          <div class="beat beat--top" data-at=".10 .50">
+            <h2>The Sun, <span class="ago"><span data-live="sun">8 minutes</span> ago</span></h2>
+            <p>If it went out right now, you would have eight more minutes of daylight.</p>
+          </div>
+          <div class="beat beat--top" data-at=".54 .92">
+            <p class="lead">The light itself is far older.</p>
+            <p>Made in the core, it spent many thousands of years working its way to the surface. The last 150 million kilometres took eight minutes. The blue speck above the loops is Earth, to the same scale.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="saturn" data-name="Saturn" style="--len: 3.8">
+        <div class="frame">
+          <div class="beat beat--left" data-at=".10 .46">
+            <h2>Saturn, <span class="ago"><span data-live="saturn">80 minutes</span> ago</span></h2>
+            <p>On 19 July 2013 the Cassini spacecraft slipped into Saturn’s shadow and looked towards home. Everyone alive that day is in the blue dot beneath the rings.</p>
+          </div>
+          <div class="beat beat--top" data-at=".60 .93">
+            <p class="lead">Up close, the rings are ice.</p>
+            <p>Grains, snowballs and boulders the size of houses. The main rings would reach most of the way from Earth to the Moon, yet in most places they are only about ten metres thick.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="voyager" data-name="Voyager 1" style="--len: 3.6">
+        <div class="frame">
+          <div class="beat beat--left" data-at=".10 .48">
+            <h2>Voyager 1, <span class="ago">yesterday</span></h2>
+            <p>On 18 November 2026 it became the first thing people have made to be a full day away at the speed of light. Tonight it is <span data-live="voyager">26 billion</span> kilometres out. Say hello now, and the answer reaches you in two days.</p>
+          </div>
+          <div class="beat beat--left" data-at=".58 .93">
+            <p class="lead">It carries a letter.</p>
+            <p>A gold-plated record with greetings in 55 languages, whale song, Bach and Chuck Berry. Out here it could stay readable for a billion years.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter chapter--plate" id="birthday" data-name="Your birthday star" style="--len: 3">
+        <div class="frame">
+          <div class="beat beat--left" data-at=".14 .90">
+            <h2>Your birthday star</h2>
+            <p>Somewhere up there is a star whose light set out the year you were born. It has been travelling your whole life, and it arrives tonight.</p>
+            <form class="birth" novalidate>
+              <label for="year">Year you were born</label>
+              <div class="birth__row">
+                <input id="year" name="year" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="bday-year" placeholder="1990" />
+                <button type="submit">Find my star</button>
+              </div>
+            </form>
+            <div class="birth__result" aria-live="polite"></div>
+          </div>
+          <svg class="ink" viewBox="-100 -100 200 200" aria-hidden="true">
+            <path class="ink__circle" pathLength="1" d="M 21 -9 C 17 -23, -8 -28, -20 -14 C -31 0, -22 21, -3 23 C 17 25, 29 8, 22 -8 C 19 -15, 11 -21, 2 -23" />
+            <path class="ink__tick" pathLength="1" d="M 24 -14 C 32 -22, 38 -27, 47 -33" />
+            <text class="ink__name" x="49" y="-35"></text>
+            <text class="ink__year" x="49" y="-24"></text>
+          </svg>
+          <p class="caption" data-caption>For a century, astronomers read the sky from glass negatives like this one: black stars on pale glass.</p>
+        </div>
+      </section>
+
+      <section class="chapter" id="pillars" data-name="The Pillars of Creation" style="--len: 3.6">
+        <div class="frame">
+          <div class="beat beat--left" data-at=".10 .50">
+            <h2>The Pillars of Creation, <span class="ago">6,500 years ago</span></h2>
+            <p>The tallest of these columns of gas and dust is about four light-years long. New stars are forming inside it.</p>
+          </div>
+          <div class="beat beat--left" data-at=".56 .92">
+            <p class="lead">Older stars are wearing them away.</p>
+            <p>What the pillars look like today, we will find out in 6,500 years.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="blackhole" data-name="Sagittarius A*" style="--len: 4">
+        <div class="frame">
+          <div class="beat beat--left beat--broad" data-at=".10 .46">
+            <h2>Sagittarius&nbsp;A*, <span class="ago">26,700 years ago</span></h2>
+            <p>The black hole at the centre of our galaxy: four million Suns in a space smaller than the orbit of Mercury.</p>
+          </div>
+          <div class="beat beat--top" data-at=".52 .90">
+            <p class="lead">The arch above it is the far side of the disk.</p>
+            <p>That light climbs up, bends over the hole and comes down to you. The real disk is starved and much fainter than this one. Drag to look around.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="andromeda" data-name="Andromeda" style="--len: 3.4">
+        <div class="frame">
+          <div class="beat beat--top" data-at=".10 .50">
+            <h2>Andromeda, <span class="ago">2.5 million years ago</span></h2>
+            <p>The farthest thing most people can see with their own eyes. A smudge in the autumn sky, and about a trillion stars.</p>
+          </div>
+          <div class="beat beat--top" data-at=".56 .92">
+            <p class="lead">When this light left, our species did not exist.</p>
+            <p>It is falling towards us at 110 kilometres a second.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="unmaking" data-name="Before galaxies" style="--len: 5.4">
+        <div class="frame">
+          <div class="beat beat--centre beat--span" data-at=".08 .24"><h2>Keep going, and the sky comes apart</h2></div>
+          <div class="beat beat--centre" data-at=".29 .44"><p class="lead">Galaxies hang in threads, with almost nothing in between.</p></div>
+          <div class="beat beat--centre" data-at=".49 .62"><p class="lead">Further back there is no Earth. No Sun.</p></div>
+          <div class="beat beat--centre" data-at=".67 .79"><p class="lead">Then no galaxies. Gravity has not built them yet.</p></div>
+          <div class="beat beat--centre" data-at=".83 .94"><p class="lead">Then no stars. Only gas, almost perfectly even, in the dark.</p></div>
+        </div>
+      </section>
+
+      <section class="chapter" id="firstlight" data-name="First light" style="--len: 3.6">
+        <div class="frame">
+          <div class="beat beat--centre beat--wide" data-at=".10 .48">
+            <h2>First light</h2>
+            <p>For 380,000 years the universe was a glowing fog. Then it cooled, cleared, and let this light go. It is 13.8 billion years old, and it is still arriving.</p>
+          </div>
+          <div class="beat beat--centre" data-at=".54 .92">
+            <p class="lead">This is the real map.</p>
+            <p>NASA’s WMAP spacecraft measured it. The specks are tiny differences in temperature, and they grew into everything you have just passed. No telescope that gathers light can see beyond this wall.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="chapter" id="home" data-name="Home" style="--len: 2.6">
+        <div class="frame">
+          <div class="beat beat--top" data-at=".20 2">
+            <h2>Now turn around</h2>
+            <p>Light has been leaving you, too. In the <span data-live="since">few minutes</span> since you opened this page it has travelled <span data-live="gone">millions of</span> kilometres. <span data-live="passed">It has already passed the Moon.</span></p>
+            <p class="lead">One day, somewhere, you will be the old light.</p>
+            <p><a class="again" href="#observatory">Go back to the start</a></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="credits">
+      <h2>What is real here</h2>
+      <p>The night sky is NASA’s Deep Star Maps 2020 with the 19,000 brightest stars from the HYG catalogue, in their true places and colours. The Moon uses Lunar Reconnaissance Orbiter imagery and laser altimetry. The first light is the nine-year WMAP map. Distances to the Moon, the Sun, Saturn and Voyager 1 are worked out for the moment you load the page. The cosmic web is a small gravity simulation, run backwards.</p>
+      <p>The Sun, Saturn, the black hole, the pillars and Andromeda are drawn from what we know of them, not photographed. The path of light around the black hole is calculated ray by ray. The observatory, Voyager 1 and the ring ice were modelled in Blender.</p>
+      <p>Sources: <a href="https://svs.gsfc.nasa.gov/4851">NASA SVS Deep Star Maps</a>, <a href="https://svs.gsfc.nasa.gov/4720">NASA CGI Moon Kit</a>, <a href="https://pds-geosciences.wustl.edu/missions/lro/lola.htm">LOLA</a>, <a href="https://lambda.gsfc.nasa.gov/product/wmap/dr5/">WMAP</a>, <a href="https://github.com/astronexus/HYG-Database">HYG Database</a> (CC BY-SA 4.0), <a href="https://www.nasa.gov/news-release/nasas-voyager-1-makes-history-reaching-one-light-day-from-earth/">NASA on Voyager 1</a>.</p>
+    </footer>
+
+    <div class="hud" hidden>
+      <div class="hud__time">
+        <span class="hud__label">This light left</span>
+        <span class="hud__value"><b></b> <i></i></span>
+        <span class="hud__label hud__label--after">ago</span>
+      </div>
+      <p class="hud__then"><span class="hud__label">On Earth then</span> <span class="hud__event"></span></p>
+      <nav class="spectrum" aria-label="Chapters"><span class="spectrum__band"></span><ol></ol><span class="spectrum__needle"></span></nav>
+      <button class="sound" type="button" aria-label="Sound" aria-pressed="false"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__text">Sound is off</span></button>
+    </div>
+    <noscript><style>.loading{display:none}</style></noscript>
+  </body>
+</html>
