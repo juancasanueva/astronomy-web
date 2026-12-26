@@ -1,4 +1,4 @@
-import { earthThen, formatLookback, lerpLookback, unmakingAge, YEAR } from '../core/lookback';
+import { chapterAge, earthThen, formatLookback, YEAR } from '../core/lookback';
 import type { Location } from '../core/timeline';
 
 const OLDEST = Math.log10(13.8e9 * YEAR);
@@ -10,10 +10,12 @@ export class Hud {
   private readonly unit = this.root.querySelector('i')!;
   private readonly event = this.root.querySelector('.hud__event')!;
   private readonly links: HTMLAnchorElement[] = [];
+  private readonly unmaking: number;
   private current = -1;
 
   /** `ages` holds one lookback time per chapter, in seconds. */
   constructor(private readonly sections: HTMLElement[], private readonly ages: number[]) {
+    this.unmaking = sections.findIndex((x) => x.id === 'unmaking');
     const list = this.root.querySelector('ol')!;
     sections.forEach((s, i) => {
       const li = document.createElement('li');
@@ -33,17 +35,7 @@ export class Hud {
 
   /** Returns how far back we are, 0 to 1 on a logarithmic scale. */
   update({ index, local }: Location, warp: number): number {
-    // The number holds still while a chapter is on stage and runs during the approach to the next one.
-    const next = Math.min(index + 1, this.ages.length - 1);
-    const prev = Math.max(index - 1, 0);
-    let age: number;
-    if (this.sections[index]!.id === 'unmaking') age = unmakingAge(local);
-    else if (local > 0.86) age = lerpLookback(this.ages[index]!, this.ages[next]!, (local - 0.86) * 3.57);
-    else if (local < 0.12) age = lerpLookback(this.ages[prev]!, this.ages[index]!, 0.5 + local * 4.17);
-    else age = this.ages[index]!;
-    if (index === 0 && local < 0.86) age = 0;
-    if (index === this.ages.length - 1) age = local < 0.12 ? this.ages[prev]! * (1 - local * 8.3) ** 12 : 0;
-
+    const age = chapterAge(this.ages, this.unmaking, index, local);
     const f = formatLookback(age);
     this.value.textContent = f.value;
     this.unit.textContent = f.unit;

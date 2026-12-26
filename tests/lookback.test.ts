@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DAY, earthThen, formatLookback, lerpLookback, YEAR, unmakingAge } from '../src/core/lookback';
+import { chapterAge, spokenDuration, DAY, earthThen, formatLookback, lerpLookback, YEAR, unmakingAge } from '../src/core/lookback';
 
 const text = (s: number) => {
   const f = formatLookback(s);
@@ -67,4 +67,35 @@ describe('unmakingAge', () => {
     expect(earthThen(unmakingAge(0.7))).toMatch(/no Earth/i);
     expect(earthThen(unmakingAge(0.84))).toMatch(/no stars/i);
   });
+});
+
+describe('chapterAge', () => {
+  // The page's own order: Observatory, Moon, Sun, Saturn, Voyager, birthday, pillars, black hole, Andromeda, unmaking, first light, home.
+  const ages = [0, 1.3, 495, 4900, 86_300, 36.7 * YEAR, 6500 * YEAR, 26_670 * YEAR, 2.5e6 * YEAR, 13.79e9 * YEAR, 13.8e9 * YEAR, 0];
+  const at = (index: number, local: number) => Math.max(0.01, chapterAge(ages, 9, index, local));
+
+  it.each(ages.slice(1).map((_, i) => i))('does not jump between chapter %i and the next', (i) => {
+    expect(Math.abs(Math.log10(at(i, 1) / at(i + 1, 0)))).toBeLessThan(0.01);
+  });
+
+  it('only falls once on the way home', () => {
+    const way = [10, 11].flatMap((i) => Array.from({ length: 101 }, (_, k) => at(i, k / 100)));
+    const from = way.indexOf(Math.max(...way));
+    expect(way.slice(from).every((age, k, rest) => !k || age <= rest[k - 1]!)).toBe(true);
+    expect(way.at(-1)).toBe(0.01);
+  });
+
+  it('holds each age while its chapter is on stage', () => {
+    for (const i of [0, 1, 4, 8, 10]) expect(chapterAge(ages, 9, i, 0.5)).toBe(ages[i]);
+  });
+});
+
+describe('spokenDuration', () => {
+  it.each([
+    [495, '8 minutes'],
+    [4900, '82 minutes'],
+    [7190, '2 hours'],
+    [9000, '2 hours 30 min'],
+    [86_385, '24 hours'],
+  ])('says %i seconds as %s', (s, text) => expect(spokenDuration(s)).toBe(text));
 });

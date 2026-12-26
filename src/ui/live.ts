@@ -1,12 +1,5 @@
 import { AU_KM, auToSeconds, C_KM_S, earthSunAu, moonKm, saturnAu, voyager1Au } from '../core/ephemeris';
-import { formatLookback, YEAR } from '../core/lookback';
-
-const spoken = (s: number) => {
-  if (s < 5400) return `${Math.round(s / 60)} minutes`;
-  const h = Math.floor(s / 3600);
-  const m = Math.round((s % 3600) / 60);
-  return `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} min` : ''}`;
-};
+import { formatLookback, spokenDuration as spoken, YEAR } from '../core/lookback';
 
 /** Numbers worked out for the moment the page is opened. */
 export function liveNumbers(now = new Date()) {

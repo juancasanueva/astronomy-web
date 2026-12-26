@@ -54,6 +54,28 @@ export function unmakingAge(local: number): number {
   return lerpLookback(a * YEAR, b * YEAR, (local - t0) / (t1 - t0));
 }
 
+/** What the counter shows: `ages` holds one lookback per chapter, and `unmaking` is the chapter that follows its own table. */
+export function chapterAge(ages: readonly number[], unmaking: number, index: number, local: number): number {
+  const home = ages.length - 1;
+  const age = ages[index]!;
+  if (index === unmaking) return unmakingAge(local);
+  if (index === home) return local < 0.12 ? ages[home - 1]! * (1 - local / 0.12) ** 12 : 0;
+  // The number holds still while a chapter is on stage. Half the way to the next one runs at the end of a chapter and half
+  // at the start of the following one, except beside the table, which has its own ends, and before the fall home.
+  if (local > 0.86 && index + 1 !== unmaking && index + 1 !== home) return lerpLookback(age, ages[index + 1]!, ((local - 0.86) / 0.14) * 0.5);
+  if (local < 0.12 && index > 0 && index - 1 !== unmaking) return lerpLookback(ages[index - 1]!, age, 0.5 + (local / 0.12) * 0.5);
+  return age;
+}
+
+/** A duration in words, to the minute. */
+export function spokenDuration(s: number): string {
+  const minutes = Math.round(s / 60);
+  if (minutes < 90) return `${minutes} minutes`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return `${h} hour${h > 1 ? 's' : ''}${m ? ` ${m} min` : ''}`;
+}
+
 const THEN: ReadonlyArray<readonly [years: number, text: string]> = [
   [60 / 31_557_600, 'You blinked.'],
   [3600 / 31_557_600, 'Two songs ago.'],
