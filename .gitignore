@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.codegraph/
+.atl/
+*.blend1
+.vite/
+
+# Blender bakes: rebuilt from the scene, packed into public/tex
+blender/*.exr
+blender/*_raw.glb
+blender/observatory.blend
