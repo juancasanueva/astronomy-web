@@ -23,8 +23,9 @@ export function birthForm(show: (star: NearStar) => void) {
   };
 
   const search = async (year: number) => {
-    const { default: stars } = await import('../data/near-stars.json');
-    const found = findBirthStar(stars as NearStar[], year, new Date());
+    const list = await import('../data/near-stars.json').catch(() => undefined);
+    if (!list) return say('', 'The list of stars did not load. Check your connection and try again.');
+    const found = findBirthStar(list.default as NearStar[], year, new Date());
     clearTimeout(timer);
     ink.classList.remove('drawn');
     if (found.kind === 'out-of-range') return say('', 'Enter a year from 1905 to this one.');

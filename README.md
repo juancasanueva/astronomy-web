@@ -42,7 +42,7 @@ The Sun, Saturn, the pillars and Andromeda are modelled. The observatory, Voyage
 
 To add a chapter: add a `<section class="chapter">`, add a stage at the same position in `createStages()`, and add its age in `src/ui/live.ts` and its note in `src/ui/sound.ts`.
 
-The page lowers its own resolution when frames run long, respects reduced motion, and stays readable without WebGL or when the first scene cannot load.
+The page lowers its own resolution when frames run long, respects reduced motion, and stays readable without WebGL or when its code or first scene cannot load.
 
 ## Check it in a browser
 

@@ -7,7 +7,11 @@
     <meta name="description" content="Looking up is looking back. Follow starlight from a mountaintop observatory to the first light in the universe, 13.8 billion years ago." />
     <meta name="theme-color" content="#05070b" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Cpath d='M16 3l2.2 10.8L29 16l-10.8 2.2L16 29l-2.2-10.8L3 16l10.8-2.2z' fill='%23ffd9a0'/%3E%3C/svg%3E" />
-    <script>document.documentElement.classList.add('js');</script>
+    <script>
+      document.documentElement.classList.add('js');
+      // The text is already in this file: show it if the code that lifts the cover cannot load.
+      addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.add('no-gl'), true);
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>

@@ -114,7 +114,8 @@ function start() {
   const creep = setInterval(() => cover.style.setProperty('--load', `${(fake = fake + (92 - fake) * 0.12)}%`), 120);
   const first = Math.max(0, sections.findIndex((s) => `#${s.id}` === location.hash));
   void document.fonts.load('520 20px "Anybody Variable"');
-  world.prepare(first).then(async () => {
+  const tooLate = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The first scene took over a minute to arrive.')), 60_000));
+  Promise.race([world.prepare(first), tooLate]).then(async () => {
     clearInterval(creep);
     cover.style.setProperty('--load', '100%');
     cover.classList.add('done');
