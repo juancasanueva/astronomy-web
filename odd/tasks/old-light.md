@@ -32,3 +32,5 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/shoot.mjs`. Stack:
 - Frame time at 1920x1080 on an AMD Radeon 860M (`tools/pace.mjs`): 6 to 18 ms per frame across all chapters, on the final build.
 - Not checked: Firefox, Safari and physical phones; the sound was exercised but not listened to.
 - Size: about 5,900 lines including generated data and the lockfile. Delivery is ask-on-risk and nothing is pushed.
+- L3 (2026-12-26): "1" (granted the native review of the page-level range, ecbc9b3..ccabe46).
+- Review finding, fixed: when the first scene failed to load, the text fallback showed but the wheel and its links did nothing, because Lenis and the link handler waited for a loop that never started. They are now shut down on that path. RED: two new checks in `tools/walk.mjs` failed. GREEN: 21/21 on development and production builds, `pnpm test` 33/33, `tsc --noEmit` clean.

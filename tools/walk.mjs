@@ -118,6 +118,27 @@ async function withoutWebGL() {
   await browser.close();
 }
 
-await Promise.all([visit(), deepLink(), calm(), withoutWebGL()].map((run) => run.catch((e) => check('ran to the end', false, String(e)))));
+async function brokenScene() {
+  const browser = await launch();
+  const page = await open(browser, '', async (p) => {
+    await p.setRequestInterception(true);
+    p.on('request', (r) => (/^\/(models|tex|data)\//.test(new URL(r.url()).pathname) ? r.abort() : r.continue()));
+  });
+  await page.waitForFunction(() => document.documentElement.classList.contains('no-gl'), { timeout: 40000 });
+  await page.mouse.move(700, 400);
+  for (let i = 0; i < 8; i++) {
+    await page.mouse.wheel({ deltaY: 400 });
+    await wait(60);
+  }
+  await wait(600);
+  check('when the first scene cannot load, the text still scrolls', (await page.evaluate(() => scrollY)) > 1000);
+  await page.$eval('.skip', (a) => a.click());
+  await wait(300);
+  const top = await page.$eval('#moon', (e) => Math.round(e.getBoundingClientRect().top));
+  check('and its links still work', Math.abs(top) < 5, `chapter top at ${top}px`);
+  await browser.close();
+}
+
+await Promise.all([visit(), deepLink(), calm(), withoutWebGL(), brokenScene()].map((run) => run.catch((e) => check('ran to the end', false, String(e)))));
 console.log(failed ? `${failed} failed` : 'all good');
 process.exit(failed ? 1 : 0);

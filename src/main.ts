@@ -42,13 +42,14 @@ function start() {
   const hud = new Hud(sections, live.lookbacks);
   const sound = new Sound();
   const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: !world.calm });
+  const steering = new AbortController();
 
   let spans: Span[] = [];
   const measure = () => {
     spans = sections.map((s) => ({ start: s.offsetTop, end: s.offsetTop + s.offsetHeight }));
   };
   measure();
-  addEventListener('resize', measure);
+  addEventListener('resize', measure, { signal: steering.signal });
 
   // Jumping: warp up, cut at the peak, warp down again.
   let jump: { to: number; age: number; cut: boolean } | undefined;
@@ -67,7 +68,7 @@ function start() {
     if (!link) return;
     e.preventDefault();
     go(link.hash.slice(1));
-  });
+  }, { signal: steering.signal });
 
   const caption = document.querySelector('[data-caption]')!;
   let last = performance.now();
@@ -125,7 +126,13 @@ function start() {
     requestAnimationFrame(loop);
     // The rest arrives in travelling order while the first scene plays.
     for (let i = 1; i < stages.length; i++) await world.prepare((first + i) % stages.length).catch((e) => console.error(e));
-  }, fail);
+  }, (error) => {
+    // Only the loop moves the page, and it never started: hand scrolling and links back to the browser.
+    clearInterval(creep);
+    steering.abort();
+    lenis.destroy();
+    fail(error);
+  });
 
   if (import.meta.env.DEV || location.search.includes('shoot')) {
     Object.assign(window, {
