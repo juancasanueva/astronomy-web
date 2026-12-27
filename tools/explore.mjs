@@ -129,11 +129,12 @@ async function ground() {
   await wait(3400);
   check('and the Moon pulls them back within four seconds', (await state(page)).stand?.up === 0);
   await page.keyboard.press('Space');
-  await wait(500);
-  check('the space bar jumps too', (await state(page)).stand?.up > 0.8);
+  check('the space bar jumps too', await page.waitForFunction(() => system.stand.leap.height > 0.8, { timeout: 3000 }).then(() => true, () => false));
+  check('the keyboard is on the ground too', await page.evaluate(() => document.activeElement.className === 'jump'));
   await press(page, '.leave');
   await wait(3500);
   check('taking off returns to orbit', !(await state(page)).stand && (await card(page)) === 'moon');
+  check('and leaves the keyboard where one can land again', await page.evaluate(() => document.activeElement.className === 'land'));
   await page.click('.rail a[data-id="venus"]');
   await arrive(page, 'venus');
   await press(page, '.veil');

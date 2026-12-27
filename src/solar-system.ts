@@ -54,12 +54,18 @@ function start() {
   const abort = new AbortController();
   const listen = { signal: abort.signal };
   let here: Place = 'all';
+  /** The keyboard was on the ground: give it back once the words return. */
+  let landAgain = false;
 
   const show = () => {
     for (const c of cards) {
       const on = c.id === here && !rig.travelling && !descent;
       c.classList.toggle('on', on);
       c.toggleAttribute('inert', !on);
+      if (on && landAgain) {
+        landAgain = false;
+        c.querySelector<HTMLElement>('.land')?.focus({ preventScroll: true });
+      }
     }
     const planet = here === 'all' ? 'all' : (WORLDS[here].parent ?? 'sun') === 'sun' ? here : WORLDS[here].parent;
     for (const a of stops) {
@@ -124,6 +130,7 @@ function start() {
   const leaveGround = (rise = true): void => {
     descent = undefined;
     if (!system.stand) return;
+    if (rise && document.activeElement?.closest('.ground')) landAgain = true;
     if (rise) blink();
     system.takeOff();
     root.classList.remove('landed');
@@ -141,13 +148,12 @@ function start() {
     root.classList.add('landed');
     trip.classList.remove('on');
     show();
+    // the button that brought us here is gone: hand the keyboard to the next one
+    if (document.activeElement === document.body) cards.find((c) => c.id === here)?.querySelector<HTMLElement>('.jump')?.focus({ preventScroll: true });
   };
   for (const c of cards) {
     c.querySelector('.land')?.addEventListener('click', () => land(c.id as WorldId), listen);
-    c.querySelector('.leave')?.addEventListener('click', () => {
-      leaveGround();
-      c.querySelector<HTMLElement>('.land')?.focus({ preventScroll: true });
-    }, listen);
+    c.querySelector('.leave')?.addEventListener('click', () => leaveGround(), listen);
     c.querySelector('.jump')?.addEventListener('click', () => system.stand?.leap.jump(), listen);
   }
   const showJump = () => {
@@ -155,7 +161,8 @@ function start() {
     const card = leap && cards.find((c) => c.id === here);
     if (!card) return;
     const { airborne, height, left } = leap;
-    card.querySelector<HTMLButtonElement>('.jump')!.disabled = airborne;
+    // not `disabled`: that would take the keyboard focus away in mid-air
+    card.querySelector('.jump')!.setAttribute('aria-disabled', String(airborne));
     const note = card.querySelector('.air')!;
     const up = height < 10 ? height.toFixed(1) : Math.round(height).toLocaleString('en');
     const wait = left < 100 ? Math.ceil(left) : Math.round(left / 60);
