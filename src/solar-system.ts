@@ -4,10 +4,12 @@ import { spokenDuration } from './core/lookback';
 import { PACES } from './solar/clock';
 import { Labels } from './solar/labels';
 import { Motion } from './solar/motion';
+import { orbitMusic } from './solar/music';
 import { PHASE } from './solar/rig';
 import { companionOf } from './solar/site';
 import { SolarSystem } from './solar/system';
 import { IDS, TOUR, WORLDS, type WorldId } from './solar/worlds';
+import { Sound } from './ui/sound';
 
 type Place = WorldId | 'all';
 const root = document.documentElement;
@@ -255,13 +257,17 @@ function start() {
     system.marks
       .filter((m) => m.shown && m.id !== 'voyager1' && (WORLDS[m.id].parent === 'sun' || m.id === 'sun' || m.size > 2) && Math.hypot(m.x - x, m.y - y) < Math.max(m.size, 14))
       .sort((a, b) => a.distance - b.distance)[0]?.id;
+  const credits = $<HTMLDialogElement>('.credits');
+  $('.about').addEventListener('click', () => credits.showModal(), listen);
+  // a click beside the panel closes it, as Escape does
+  credits.addEventListener('click', (e) => e.target === credits && e.clientX > credits.clientWidth && credits.close(), listen);
   addEventListener('wheel', (e) => {
-    if ((e.target as Element).closest('.credits, .rail')) return;
+    if (credits.open || (e.target as Element).closest('.rail')) return;
     e.preventDefault();
     zoom(Math.exp(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0016), e.clientX, e.clientY);
   }, { passive: false, ...listen });
   addEventListener('keydown', (e) => {
-    if ((e.target as Element).closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (credits.open || (e.target as Element).closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
     const order: Place[] = ['all', ...TOUR];
     const at = order.indexOf(here === 'all' ? 'all' : (WORLDS[here].parent ?? 'sun') === 'sun' ? here : WORLDS[here].parent!);
     const { stand } = system;
@@ -323,6 +329,24 @@ function start() {
   };
 
   const labels = new Labels($('.marks'), go);
+
+  // ---------- music ----------
+  const flash = (id: WorldId) => {
+    if (world.calm) return;
+    labels.flash(id);
+    stops.find((a) => a.dataset.id === id)?.querySelector('.ball')?.animate([{ scale: 1 }, { scale: 1.7, offset: 0.12 }, { scale: 1 }], { duration: 700, easing: 'ease-out' });
+  };
+  const sound = new Sound(orbitMusic(system, flash));
+  const tune = $<HTMLElement>('.tune');
+  let hush = 0;
+  $('.sound').addEventListener('click', () => {
+    clearTimeout(hush);
+    tune.classList.toggle('on', sound.on);
+    if (!sound.on) return;
+    tune.textContent = `Every world rings once a lap, and faster ones ring higher.${clock.level === 0 ? ' Speed up time to hear them.' : ''}`;
+    hush = window.setTimeout(() => tune.classList.remove('on'), 12_000);
+  }, listen);
+
   let last = performance.now();
   let told = 0;
   let flying = false;
@@ -337,6 +361,7 @@ function start() {
     settleDown(dt);
     canvas.style.opacity = String(1 - Math.min(1, dark));
     if (system.stand) showJump();
+    sound.update(dt);
     labels.update(system.marks, rig.focus, (rig.travelling && (rig.progress ?? 0) > 0.75) || system.overcast, words);
     if (flying !== rig.travelling) {
       flying = rig.travelling;
@@ -360,7 +385,7 @@ function start() {
   const first: Place = known(asked) ? asked : 'all';
   const opening: WorldId = first === 'all' ? 'earth' : first;
   const tooLate = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The worlds took over a minute to arrive.')), 60_000));
-  Promise.race([Promise.all([world.prepare(0), system.globe(opening)?.approach()]), tooLate]).then(() => {
+  Promise.race([Promise.all([world.prepare(0), system.globe(opening)?.approach().catch((e) => console.error(e))]), tooLate]).then(() => {
     clearInterval(creep);
     cover.style.setProperty('--load', '100%');
     cover.classList.add('done');

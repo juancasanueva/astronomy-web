@@ -7,7 +7,7 @@ import { createStages } from './scenes';
 import { birthForm } from './ui/birth';
 import { Hud } from './ui/hud';
 import { liveNumbers } from './ui/live';
-import { Sound } from './ui/sound';
+import { chapterMusic, Sound } from './ui/sound';
 
 const root = document.documentElement;
 const sections = [...document.querySelectorAll<HTMLElement>('.chapter')];
@@ -39,7 +39,7 @@ function start() {
   };
   const world = new Experience(canvas, stages);
   const hud = new Hud(sections, live.lookbacks);
-  const sound = new Sound();
+  const sound = new Sound(chapterMusic());
   const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.9, smoothWheel: !world.calm });
   const steering = new AbortController();
 

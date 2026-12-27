@@ -25,6 +25,7 @@
     <header class="top">
       <a class="top__back" href="./">Old Light</a>
       <button class="sound" type="button" aria-label="Sound" aria-pressed="false"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__text">Sound is off</span></button>
+      <p class="tune" role="status"></p>
     </header>
 
     <main class="words">
@@ -33,6 +34,7 @@
         <p class="lead">The solar system at its true scale, with every world where it is right now.</p>
         <p>Pick one to fly there. Every speck between Mars and Jupiter is a real asteroid on its real orbit.</p>
         <p class="hint">Drag to look around. Scroll to move closer.</p>
+        <p><button class="about" type="button">What is real here</button></p>
       </section>
       <article class="world" id="sun">
         <h2>The Sun</h2>
@@ -63,8 +65,7 @@
         <div class="orbit">
           <p class="lead">The hottest planet, turning backwards.</p>
           <p>Under these clouds of sulphuric acid the ground is at 465 °C, hot enough to melt lead. The air presses as hard as the sea does 900 metres down.</p>
-          <p><button class="veil" type="button" aria-pressed="false" data-off="Lift the clouds" data-on="Bring back the clouds">Lift the clouds</button></p>
-          <p><button class="land" type="button">Land here</button></p>
+          <p class="acts"><button class="veil" type="button" aria-pressed="false" data-off="Lift the clouds" data-on="Bring back the clouds">Lift the clouds</button> <button class="land" type="button">Land here</button></p>
           <dl class="facts"><div><dt>Day</dt><dd>117 Earth days</dd></div><div><dt>Year</dt><dd>225 days</dd></div><div><dt>Gravity</dt><dd>0.9 g</dd></div></dl>
           <p class="far" data-far="venus"></p>
         </div>
@@ -360,8 +361,7 @@
         <div class="orbit">
           <p class="lead">Rain, rivers and seas, but not of water.</p>
           <p>On Titan it rains liquid methane at −180 °C. The haze hides everything from ordinary cameras. NASA’s Dragonfly, a nuclear-powered drone, sets off in 2028 to fly here.</p>
-          <p><button class="veil" type="button" aria-pressed="false" data-off="Lift the haze" data-on="Bring back the haze">Lift the haze</button></p>
-          <p><button class="land" type="button">Land here</button></p>
+          <p class="acts"><button class="veil" type="button" aria-pressed="false" data-off="Lift the haze" data-on="Bring back the haze">Lift the haze</button> <button class="land" type="button">Land here</button></p>
           <dl class="facts"><div><dt>One lap</dt><dd>15.9 days</dd></div><div><dt>Air pressure</dt><dd>1.5 Earths</dd></div><div><dt>Gravity</dt><dd>0.14 g</dd></div></dl>
           <p class="far" data-far="titan"></p>
           <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan" aria-current="true">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
@@ -582,12 +582,15 @@
       <nav class="rail" id="rail" aria-label="Worlds"><ol><li><a href="#all" data-id="all"><i class="ball ball--all"></i><span>All of it</span></a></li><li><a href="#sun" data-id="sun"><i class="ball ball--sun"></i><span>Sun</span></a></li><li><a href="#mercury" data-id="mercury"><i class="ball ball--mercury"></i><span>Mercury</span></a></li><li><a href="#venus" data-id="venus"><i class="ball ball--venus"></i><span>Venus</span></a></li><li><a href="#earth" data-id="earth"><i class="ball ball--earth"></i><span>Earth</span></a></li><li><a href="#mars" data-id="mars"><i class="ball ball--mars"></i><span>Mars</span></a></li><li><a href="#ceres" data-id="ceres"><i class="ball ball--ceres"></i><span>Ceres</span></a></li><li><a href="#jupiter" data-id="jupiter"><i class="ball ball--jupiter"></i><span>Jupiter</span></a></li><li><a href="#saturn" data-id="saturn"><i class="ball ball--saturn"></i><span>Saturn</span></a></li><li><a href="#uranus" data-id="uranus"><i class="ball ball--uranus"></i><span>Uranus</span></a></li><li><a href="#neptune" data-id="neptune"><i class="ball ball--neptune"></i><span>Neptune</span></a></li><li><a href="#pluto" data-id="pluto"><i class="ball ball--pluto"></i><span>Pluto</span></a></li><li><a href="#voyager1" data-id="voyager1"><i class="ball ball--voyager1"></i><span>Voyager 1</span></a></li></ol></nav>
     </div>
 
-    <footer class="credits">
-      <h2>What is real here</h2>
+    <dialog class="credits" aria-labelledby="real">
+      <form method="dialog"><button class="credits__close">Close</button></form>
+      <h2 id="real">What is real here</h2>
       <p>Sizes, distances and positions are true for the moment shown. Planets follow JPL’s orbital elements, good from 1800 to 2050. The moons are fitted to JPL’s ephemerides and land within about two degrees of them. The 54,851 asteroids are the brightest in JPL’s catalogue, each on its own orbit.</p>
       <p>The maps are mosaics of spacecraft pictures, some with colour added by their makers. Where nobody has taken a picture, you see a grid. The poles of Ceres, fine grain up close and the drift of Jupiter’s clouds are invented. Relief comes from laser altimetry on Mars and the Moon, and is estimated from brightness elsewhere.</p>
+      <p>Where you land, gravity, the distance to the horizon, the colour of the ground and everything in the sky are worked out. The hills and rocks around you are invented to suit each world. Stars are drawn even by day, when your eyes could not see them.</p>
+      <p>With sound on, a world rings each time it finishes a lap, and faster worlds have higher notes. Johannes Kepler wrote down the planets’ music this way in 1619.</p>
       <p>Sources: <a href="https://ssd.jpl.nasa.gov/">NASA/JPL Solar System Dynamics</a>, <a href="https://sos.noaa.gov/catalog/datasets/">NOAA Science On a Sphere</a>, <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, adapted), <a href="https://pds-geosciences.wustl.edu/missions/mgs/mola.html">MOLA</a>, <a href="https://svs.gsfc.nasa.gov/4720">NASA CGI Moon Kit</a>, <a href="https://svs.gsfc.nasa.gov/4851">NASA SVS Deep Star Maps</a>, <a href="https://github.com/astronexus/HYG-Database">HYG Database</a> (CC BY-SA 4.0).</p>
-    </footer>
+    </dialog>
     <noscript><style>.loading{display:none}</style></noscript>
   </body>
 </html>

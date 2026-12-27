@@ -161,7 +161,10 @@ html:not(.js) .hero-title, html.no-gl .hero-title { position: static; width: aut
 .loading__bar { width: 12rem; height: 2px; background: linear-gradient(90deg, var(--sodium) var(--load, 0%), rgb(255 255 255 / 0.16) 0); }
 .loading.done { pointer-events: none; opacity: 0; visibility: hidden; }
 html:not(.js) .loading, html.no-gl .loading { display: none; }
-.again { font: 500 0.95rem/1 var(--display); font-stretch: 104%; }
+.again { display: inline-block; padding: 0.7rem 0; margin: -0.35rem 0; font: 500 0.95rem/1 var(--display); font-stretch: 104%; }
+.near { position: fixed; z-index: 4; top: clamp(1rem, 3vh, 2rem); left: var(--edge); display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; color: var(--ink); text-decoration: none; font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
+.near::after { content: ''; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 1.5px 1.5px 0 0; rotate: 45deg; }
+.near:hover, .top__back:hover { color: var(--sodium); }
 .credits { position: relative; z-index: 4; padding: clamp(3rem, 9vh, 6rem) var(--edge) calc(var(--hud) + 3rem); background: var(--void); color: var(--ink-soft); font-size: 1rem; display: grid; gap: 1rem; }
 .credits h2 { font-size: 1.7rem; font-stretch: 100%; color: var(--ink); }
 .credits p { max-width: 46rem; }

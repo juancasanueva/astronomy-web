@@ -34,7 +34,8 @@ html:has(.solar) { overscroll-behavior: none; }
 .landed .ground { display: block; }
 .ground .air { position: absolute; bottom: 100%; left: 0; width: 100%; margin: 0 0 0.7rem; font-size: 1.24em !important; color: var(--sodium); font-variant-numeric: tabular-nums; }
 .ground .air:empty { display: none; }
-.landed .solar .words::before { content: ''; display: block; position: absolute; height: auto; inset: -32rem -20rem calc(-1 * var(--deck) - 4rem) -12rem; background: linear-gradient(90deg, rgb(3 5 8 / 0.7), rgb(3 5 8 / 0.56) 50%, transparent); mask-image: linear-gradient(transparent, #000 48%); }
+.js .solar .words::before { content: ''; display: block; position: absolute; height: auto; inset: -32rem -20rem calc(-1 * var(--deck) - 4rem) -12rem; background: linear-gradient(90deg, rgb(3 5 8 / 0.66), rgb(3 5 8 / 0.52) 50%, transparent); mask-image: linear-gradient(transparent, #000 48%); opacity: 0; transition: opacity 0.6s; }
+.js .solar .words:has(.world.on)::before { opacity: 1; }
 .landed .facts dt, .landed .time__label, .landed .time__hour { color: var(--ink); }
 .landed .deck::before { content: ''; position: absolute; inset: -9rem calc(-1 * var(--edge)) 0; z-index: -1; background: linear-gradient(transparent, rgb(3 5 8 / 0.62) 55%, rgb(3 5 8 / 0.8)); pointer-events: none; }
 .acts { display: flex; flex-wrap: wrap; gap: 0.6rem; }
@@ -101,7 +102,14 @@ html:has(.solar) { overscroll-behavior: none; }
 .ball--voyager1 { --d: 0.7rem; border-radius: 0; background: linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat, linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat; rotate: 45deg; }
 
 /* The credits wait below the fold of a page that does not scroll: open them from the overview. */
-.solar .credits { display: none; }
+.solar .credits { position: fixed; inset: 0 auto 0 0; width: min(46rem, 100%); max-width: none; height: 100%; max-height: none; margin: 0; padding: clamp(1rem, 3vh, 2rem) var(--edge) 4rem; border: 0; align-content: start; overflow: auto; color: var(--ink-soft); }
+.solar .credits:not([open]) { display: none; }
+.solar .credits::backdrop { background: rgb(3 5 8 / 0.55); }
+.solar .credits form { display: flex; margin-bottom: 1.5rem; }
+.about, .credits__close { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sodium); font: inherit; cursor: pointer; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.about:hover, .credits__close:hover { text-decoration-thickness: 2px; }
+.tune { position: absolute; top: 100%; right: 0; width: min(19rem, 62vw); margin: 0.2rem 0 0; text-align: right; font-size: 0.95rem; line-height: 1.35; opacity: 0; transition: opacity 0.8s; text-shadow: 0 0 12px var(--void), 0 0 3px var(--void); }
+.tune.on { opacity: 1; }
 
 @media (max-width: 62rem) {
   .rail ol { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
@@ -112,6 +120,7 @@ html:has(.solar) { overscroll-behavior: none; }
   :root { --deck: 11.4rem; }
   .solar { font-size: 1.02rem; }
   .js .words { bottom: calc(var(--deck) + 0.6rem); }
+  .js .solar .words::before { background: rgb(3 5 8 / 0.64); }
   .time { position: static; grid-template-columns: auto auto 1fr; justify-content: start; justify-items: start; }
   .time__date input { font-size: 1.05rem; }
   .time__now { grid-column: 3; justify-self: end; }
@@ -131,9 +140,10 @@ html:has(.solar) { overscroll-behavior: none; }
 }
 
 /* ---------- without WebGL: a plain page about every world ---------- */
-html.no-gl .solar, html:not(.js) .solar { overflow: auto; }
-html.no-gl .solar .words { position: static; width: auto; padding: 6rem var(--edge) 0; pointer-events: auto; }
-html.no-gl .solar .world { position: static; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
-html.no-gl .solar .deck, html.no-gl .solar .marks, html.no-gl .solar .trip, html.no-gl .solar .veil, html.no-gl .solar .moment, html.no-gl .solar .land, html.no-gl .solar .acts, html.no-gl .solar .sound, html.no-gl .solar .world--all .hint { display: none; }
-html.no-gl .solar .ground { display: block; margin-top: 1.6em; }
-html.no-gl .solar .credits, html:not(.js) .solar .credits { display: grid; }
+html:is(.no-gl, :not(.js)) .solar { overflow: auto; }
+html:is(.no-gl, :not(.js)) .solar .words::before { display: none; }
+html:is(.no-gl, :not(.js)) .solar .words { position: static; width: auto; padding: 6rem var(--edge) 0; pointer-events: auto; }
+html:is(.no-gl, :not(.js)) .solar .world { position: static; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
+html:is(.no-gl, :not(.js)) .solar :is(.deck, .marks, .trip, .veil, .moment, .land, .acts, .air, .sound, .hint, .about, .credits form) { display: none; }
+html:is(.no-gl, :not(.js)) .solar .ground { display: block; margin-top: 1.6em; }
+html:is(.no-gl, :not(.js)) .solar .credits { display: grid; position: static; width: auto; height: auto; }

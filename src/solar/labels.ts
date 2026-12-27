@@ -19,6 +19,11 @@ export class Labels {
     }
   }
 
+  /** Lights a name up for a moment. */
+  flash(id: WorldId) {
+    this.tags.get(id)!.animate([{ color: 'var(--sodium)' }, { color: 'var(--sodium)', offset: 0.3 }, {}], { duration: 900 });
+  }
+
   update(marks: readonly Mark[], focus: WorldId, quiet: boolean, words?: DOMRect) {
     const family = familyOf(focus);
     const taken: [number, number, number, number][] = words ? [[words.left - 12, words.top - 8, words.right, words.bottom + 8]] : [];

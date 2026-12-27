@@ -18,7 +18,8 @@ function noiseBuffer(ctx: AudioContext, seconds: number, shape: (t: number) => n
   return b;
 }
 
-class Score {
+/** The instruments: a slow chord, bells, wind and a deep rumble. */
+export class Score {
   readonly ctx = new AudioContext();
   private readonly out = this.ctx.createGain();
   private readonly hall = this.ctx.createConvolver();
@@ -27,8 +28,6 @@ class Score {
   private readonly rush = this.ctx.createGain();
   private readonly rushTone = this.ctx.createBiquadFilter();
   private readonly roar = this.ctx.createGain();
-  private chapter = -1;
-
   constructor() {
     const { ctx } = this;
     const limit = ctx.createDynamicsCompressor();
@@ -58,7 +57,7 @@ class Score {
           const o = ctx.createOscillator();
           o.type = k ? 'triangle' : 'sine';
           o.detune.value = cents;
-          o.frequency.value = hz(ROOTS[0]!) * ratio;
+          o.frequency.value = hz(50) * ratio;
           o.connect(level);
           o.start();
           return o;
@@ -85,14 +84,33 @@ class Score {
     this.out.gain.setTargetAtTime(to, this.ctx.currentTime, to ? 0.9 : 0.12);
   }
 
-  private ring() {
+  /** Slides the chord to another root, as a MIDI number. */
+  root(midi: number) {
+    this.voices.forEach((pair, i) => pair.forEach((o) => o.frequency.setTargetAtTime(hz(midi) * CHORD[i]!, this.ctx.currentTime, 1.1)));
+  }
+
+  /** How bright the chord sounds, as the highest frequency let through. */
+  open(cutoff: number) {
+    this.tone.frequency.setTargetAtTime(cutoff, this.ctx.currentTime, 0.6);
+  }
+
+  wind(level: number, pitch: number) {
+    const at = this.ctx.currentTime;
+    this.rushTone.frequency.setTargetAtTime(pitch, at, 0.08);
+    this.rush.gain.setTargetAtTime(level, at, 0.09);
+  }
+
+  rumble(level: number) {
+    this.roar.gain.setTargetAtTime(level, this.ctx.currentTime, 1.2);
+  }
+
+  /** One bell. `side` goes from -1, left, to 1, right. */
+  ring(f: number, loud: number, side: number) {
     const { ctx } = this;
     const at = ctx.currentTime;
-    const f = hz(ROOTS[this.chapter]! + 24 + SCALE[Math.floor(Math.random() * SCALE.length)]!);
     const g = ctx.createGain();
     const pan = ctx.createStereoPanner();
-    pan.pan.value = Math.random() * 1.6 - 0.8;
-    const loud = 0.016 + Math.random() * 0.03;
+    pan.pan.value = Math.max(-0.8, Math.min(0.8, side));
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(loud, at + 0.012);
     g.gain.exponentialRampToValueAtTime(0.0001, at + 3.4);
@@ -109,30 +127,36 @@ class Score {
     pan.connect(this.hall);
     pan.connect(this.out);
   }
+}
 
-  update(chapter: number, local: number, warp: number, red: number, dt: number) {
-    const at = this.ctx.currentTime;
+/** The music of Old Light, which follows its chapters. */
+export function chapterMusic() {
+  let current = -1;
+  return (score: Score, chapter: number, local: number, warp: number, red: number, dt: number) => {
     const last = chapter === ROOTS.length - 2;
-    if (chapter !== this.chapter) {
-      this.chapter = chapter;
-      this.voices.forEach((pair, i) => pair.forEach((o) => o.frequency.setTargetAtTime(hz(ROOTS[chapter]!) * CHORD[i]!, at, 1.1)));
+    if (chapter !== current) {
+      current = chapter;
+      score.root(ROOTS[chapter]!);
     }
     const dark = STARS[chapter] && chapter === ROOTS.length - 3 ? Math.max(0, 1 - local * 1.3) : 1;
-    this.tone.frequency.setTargetAtTime(last ? 420 : 260 + 1500 * (1 - red) ** 1.4 * (0.4 + 0.6 * dark), at, 0.6);
-    this.rushTone.frequency.setTargetAtTime(180 + warp * 1500 * (1.15 - red), at, 0.08);
-    this.rush.gain.setTargetAtTime(warp * warp * 0.34, at, 0.09);
-    this.roar.gain.setTargetAtTime(last ? 0.5 : 0, at, 1.2);
-    if (Math.random() < STARS[chapter]! * dark * dt) this.ring();
-  }
+    score.open(last ? 420 : 260 + 1500 * (1 - red) ** 1.4 * (0.4 + 0.6 * dark));
+    score.wind(warp * warp * 0.34, 180 + warp * 1500 * (1.15 - red));
+    score.rumble(last ? 0.5 : 0);
+    if (Math.random() < STARS[chapter]! * dark * dt) {
+      const f = hz(ROOTS[chapter]! + 24 + SCALE[Math.floor(Math.random() * SCALE.length)]!);
+      score.ring(f, 0.016 + Math.random() * 0.03, Math.random() * 1.6 - 0.8);
+    }
+  };
 }
 
 /** Music made in the browser, off until someone asks for it. */
-export class Sound {
+export class Sound<Now extends unknown[]> {
   private score?: Score;
-  private on = false;
+  on = false;
   private rest = 0;
 
-  constructor() {
+  /** `compose` is asked for the music of every moment. */
+  constructor(private readonly compose: (score: Score, ...now: Now) => void) {
     const button = document.querySelector<HTMLButtonElement>('.sound')!;
     const text = button.querySelector('.sound__text')!;
     button.addEventListener('click', () => {
@@ -157,7 +181,7 @@ export class Sound {
     score.fade(audible ? 0.8 : 0);
   }
 
-  update(chapter: number, local: number, warp: number, red: number, dt: number) {
-    if (this.on) this.score?.update(chapter, local, warp, red, dt);
+  update(...now: Now) {
+    if (this.on && this.score) this.compose(this.score, ...now);
   }
 }
