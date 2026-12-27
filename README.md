@@ -1,6 +1,6 @@
 # Old Light and Near Light
 
-Two pages about the sky, built with three.js and Blender.
+A site about the sky in two parts, built with three.js and Blender. Both share a header, and a menu that lists every place in either of them.
 
 **Near Light** (`solar-system.html`) is the solar system at its true scale, with every world where it is at this moment. Fly to 33 places, turn time from 1800 to 2050, lift the clouds of Venus and Titan, and land on 26: gravity, horizon and sky are worked out for each. With sound on, worlds ring once a lap, at a pitch set by their speed.
 
@@ -57,12 +57,13 @@ In Near Light:
 | `src/scenes/` | One `Stage` per chapter, listed in page order in `index.ts` |
 | `src/solar/` | Near Light: motion, flight, clock, globes, terrain and music. `system.ts` draws it, `src/solar-system.ts` runs the page |
 | `src/ui/` | Counter and spectrum, birth-year form, live numbers, sound |
+| `src/site.ts` | The header and the menu. The build puts them into both pages at `<!-- site -->`; `src/site.css` dresses them |
 | `index.html` | All the words. Each `.chapter` sets its scroll length; each `.beat` says when it shows |
 | `tools/` | Data builders (Python) and browser checks (Node) |
 
 To add a place to land in Near Light: describe its soil in `src/solar/soils.ts`, add its gravity there, and give its article in `solar-system.html` a `.land` button and a `.ground` block.
 
-To add a chapter to Old Light: add a `<section class="chapter">`, add a stage at the same position in `createStages()`, and add its age in `src/ui/live.ts` and its note in `src/ui/sound.ts`.
+To add a chapter to Old Light: add a `<section class="chapter">`, add a stage at the same position in `createStages()`, add its age in `src/ui/live.ts` and its note in `src/ui/sound.ts`, and list it in `STOPS` in `src/site.ts`.
 
 The page lowers its own resolution when frames run long, respects reduced motion, and stays readable without WebGL or when its code or first scene cannot load.
 
@@ -71,7 +72,7 @@ The page lowers its own resolution when frames run long, respects reduced motion
 These need Chromium (set `CHROMIUM` if it is not at `/usr/bin/chromium`).
 
 ```sh
-node tools/walk.mjs http://localhost:4173/             # walks through Old Light and reports what breaks
+node tools/walk.mjs http://localhost:4173/             # walks through Old Light and between the pages, and reports what breaks
 node tools/explore.mjs http://localhost:4173/solar-system.html   # the same for Near Light
 node tools/pace.mjs http://localhost:4173/ 1920x1080   # frame time of every chapter, or of every world
 node tools/fly.mjs http://localhost:4173/solar-system.html <out_dir> saturn mars^ jupiter!   # screenshots: in orbit, landed, at its famous moment

@@ -6,27 +6,27 @@
     <title>Near Light: fly through the solar system as it is right now</title>
     <meta name="description" content="The solar system at its true scale, with every planet and moon where it really is at this moment. Fly to any of them, turn time forwards or back, and land." />
     <meta name="theme-color" content="#05070b" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffd9a0'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.4' fill='none' stroke='%23ffd9a0' stroke-width='1.6' transform='rotate(-24 16 16)'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Cpath d='M16 5l1.9 9.1L27 16l-9.1 1.9L16 27l-1.9-9.1L5 16l9.1-1.9z' fill='%23ffd9a0'/%3E%3Cellipse cx='16' cy='16' rx='13.5' ry='4.6' transform='rotate(-24 16 16)' fill='none' stroke='%23ffd9a0' stroke-width='1.4'/%3E%3C/svg%3E" />
     <script>
       document.documentElement.classList.add('js');
       // The text is already in this file: show it if the code that lifts the cover cannot load.
       addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.add('no-gl'), true);
     </script>
+    <!-- Not in a stylesheet: on a first visit the browser asks for this before those have arrived. -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/site.css" />
     <link rel="stylesheet" href="/src/solar.css" />
     <script type="module" src="/src/solar-system.ts"></script>
   </head>
   <body class="solar">
     <a class="skip" href="#rail">Skip to the list of worlds</a>
+    <!-- site -->
     <canvas id="gl" aria-hidden="true"></canvas>
     <div class="marks" aria-hidden="true"></div>
     <div class="loading" role="status"><span class="loading__bar"></span><span class="loading__text">Finding out where everything is</span></div>
 
-    <header class="top">
-      <a class="top__back" href="./">Old Light</a>
-      <button class="sound" type="button" aria-label="Sound" aria-pressed="false"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__text">Sound is off</span></button>
-      <p class="note" role="status"></p>
-    </header>
+    <p class="note" role="status"></p>
 
     <main class="words">
       <section class="world world--all" id="all">
@@ -40,6 +40,7 @@
         <h2>The Sun</h2>
         <p class="lead">Everything else here adds up to less than 0.2 percent.</p>
         <p>The Sun holds the rest of the solar system’s mass. Every second it turns four million tonnes of itself into light.</p>
+        <p><a class="again" href="./#sun">See it on the way back in time</a></p>
         <dl class="facts"><div><dt>Width</dt><dd>109 Earths</dd></div><div><dt>Surface</dt><dd>5,500 °C</dd></div><div><dt>One turn</dt><dd>25 days</dd></div></dl>
         <p class="far" data-far="sun"></p>
       </article>
@@ -93,6 +94,7 @@
           <p>Twelve people walked here between 1969 and 1972. There is no wind to disturb their tracks, so they are still there.</p>
           <p><button class="moment" type="button" aria-pressed="false" data-when="2028-12-31T15:00Z" data-pace="2" data-phase="12">Watch it turn red in the eclipse of 31 December 2028</button></p>
           <p><button class="land" type="button">Land here</button></p>
+          <p><a class="again" href="./#moon">See it on the way back in time</a></p>
           <dl class="facts"><div><dt>Day</dt><dd>29.5 Earth days</dd></div><div><dt>Gravity</dt><dd>0.17 g</dd></div><div><dt>Width</dt><dd>0.27 Earths</dd></div></dl>
           <p class="far" data-far="moon"></p>
           <ul class="family" aria-label="Earth and its moons"><li><a href="#earth">Earth</a></li><li><a href="#moon" aria-current="true">The Moon</a></li></ul>
@@ -262,6 +264,7 @@
         <p class="lead">The rings are about ten metres thick.</p>
         <p>That is over a width of 270,000 kilometres. A paper model in the same proportions would be nearly three kilometres wide.</p>
         <p><button class="moment" type="button" aria-pressed="false" data-when="2013-07-19T21:27Z" data-pace="0" data-phase="171" data-from="7">Look back from its shadow, 19 July 2013</button></p>
+        <p><a class="again" href="./#saturn">See it on the way back in time</a></p>
         <dl class="facts"><div><dt>Day</dt><dd>10 h 33 min</dd></div><div><dt>Year</dt><dd>29.4 years</dd></div><div><dt>Known moons</dt><dd>at least 274</dd></div></dl>
         <p class="far" data-far="saturn"></p>
         <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn" aria-current="true">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
@@ -566,6 +569,7 @@
         <h2>Voyager 1</h2>
         <p class="lead">The farthest thing people have ever made.</p>
         <p>It left in 1977 and is still talking to us. From here the Sun is only the brightest star, and the bowl of the antenna points at it because home is beside it.</p>
+        <p><a class="again" href="./#voyager">See it on the way back in time</a></p>
         <dl class="facts"><div><dt>Speed</dt><dd>61,000 km/h</dd></div><div><dt>Mass</dt><dd>720 kg</dd></div><div><dt>Power</dt><dd>about 200 W</dd></div></dl>
         <p class="far" data-far="voyager1"></p>
       </article>

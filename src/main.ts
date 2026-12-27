@@ -7,6 +7,7 @@ import { createStages } from './scenes';
 import { birthForm } from './ui/birth';
 import { Hud } from './ui/hud';
 import { liveNumbers } from './ui/live';
+import { markMenu } from './ui/menu';
 import { chapterMusic, Sound } from './ui/sound';
 
 const root = document.documentElement;
@@ -52,15 +53,18 @@ function start() {
 
   // Jumping: warp up, cut at the peak, warp down again.
   let jump: { to: number; age: number; cut: boolean } | undefined;
+  const credits = document.querySelector<HTMLElement>('.credits')!;
   const go = (id: string) => {
-    const i = sections.findIndex((s) => s.id === id);
+    const real = id === credits.id;
+    const i = real ? sections.length - 1 : sections.findIndex((s) => s.id === id);
     if (i < 0) return;
     void world.prepare(i);
     const span = spans[i]!;
-    const to = i === 0 ? 0 : span.start + (span.end - span.start) * 0.17;
+    const to = real ? Math.min(lenis.limit, credits.offsetTop - 90) : i === 0 ? 0 : span.start + (span.end - span.start) * 0.17;
     if (world.calm) lenis.scrollTo(to, { immediate: true, force: true });
+    else if (Math.abs(lenis.animatedScroll - to) < innerHeight) lenis.scrollTo(to);
     else jump = { to, age: 0, cut: false };
-    history.replaceState(null, '', `#${id}`);
+    if (!real) history.replaceState(null, '', `#${id}`);
   };
   document.addEventListener('click', (e) => {
     const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -72,6 +76,7 @@ function start() {
   const caption = document.querySelector('[data-caption]')!;
   let last = performance.now();
   let lastY = 0;
+  let at = -1;
   const loop = (now: number) => {
     requestAnimationFrame(loop);
     const dt = Math.min(0.1, (now - last) / 1000);
@@ -93,6 +98,7 @@ function start() {
     const speed = Math.min(1, Math.abs(y - lastY) / (innerHeight * 0.08));
     lastY = y;
     const age = hud.update(place, warp);
+    if (at !== place.index) markMenu(sections[(at = place.index)]!.id);
     world.frame(place.index, place.local, warp, age, speed, now / 1000, dt);
     // Every chapter, not just the current one: a jump can leave any of them mid-sentence.
     beats.forEach((list, i) => list.forEach(({ el, from, to }) => {

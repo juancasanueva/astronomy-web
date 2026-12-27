@@ -9,6 +9,7 @@ import { PHASE } from './solar/rig';
 import { companionOf } from './solar/site';
 import { SolarSystem } from './solar/system';
 import { IDS, TOUR, WORLDS, type WorldId } from './solar/worlds';
+import { markMenu } from './ui/menu';
 import { Sound } from './ui/sound';
 
 type Place = WorldId | 'all';
@@ -55,6 +56,8 @@ function start() {
   const stops = [...document.querySelectorAll<HTMLAnchorElement>('.rail a')];
   const trip = $<HTMLElement>('.trip');
   const deck = $<HTMLElement>('.deck');
+  const credits = $<HTMLDialogElement>('.credits');
+  const reading = () => !!document.querySelector('dialog[open]');
   const abort = new AbortController();
   const listen = { signal: abort.signal };
   let here: Place = 'all';
@@ -92,6 +95,7 @@ function start() {
     if (here !== to) lift(false);
     if (visiting && !document.getElementById(to)?.querySelector(`.moment[data-when="${visiting.dataset.when}"]`)) visit();
     here = to;
+    markMenu(to);
     history.replaceState(null, '', to === 'all' ? location.pathname + location.search : `#${to}`);
     trip.firstElementChild!.textContent = instant ? '' : to === 'all' ? 'Pulling back' : `Light would need ${lightTime(km)} for this trip.`;
     trip.classList.toggle('on', !instant);
@@ -106,9 +110,10 @@ function start() {
   document.addEventListener('click', (e) => {
     const a = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
     const id = a?.hash.slice(1);
-    if (!id || !known(id)) return;
+    if (!id || !(id === 'real' || known(id))) return;
     e.preventDefault();
-    go(id);
+    if (id === 'real') credits.showModal();
+    else go(id);
   }, listen);
 
   const note = $<HTMLElement>('.note');
@@ -288,17 +293,16 @@ function start() {
     system.marks
       .filter((m) => m.shown && m.id !== 'voyager1' && (WORLDS[m.id].parent === 'sun' || m.id === 'sun' || m.size > 2) && Math.hypot(m.x - x, m.y - y) < Math.max(m.size, 14))
       .sort((a, b) => a.distance - b.distance)[0]?.id;
-  const credits = $<HTMLDialogElement>('.credits');
   $('.about').addEventListener('click', () => credits.showModal(), listen);
   // a click beside the panel closes it, as Escape does
   credits.addEventListener('click', (e) => e.target === credits && e.clientX > credits.clientWidth && credits.close(), listen);
   addEventListener('wheel', (e) => {
-    if (credits.open || (e.target as Element).closest('.rail, .world.long')) return;
+    if (reading() || (e.target as Element).closest('.rail, .world.long')) return;
     e.preventDefault();
     zoom(Math.exp(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0016), e.clientX, e.clientY);
   }, { passive: false, ...listen });
   addEventListener('keydown', (e) => {
-    if (credits.open || (e.target as Element).closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (reading() || (e.target as Element).closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
     const order: Place[] = ['all', ...TOUR];
     const at = order.indexOf(here === 'all' ? 'all' : (WORLDS[here].parent ?? 'sun') === 'sun' ? here : WORLDS[here].parent!);
     const { stand } = system;

@@ -149,26 +149,60 @@ export function chapterMusic() {
   };
 }
 
+/** Whether the sound is on, remembered from one page to the next until the tab is closed. Storage can be switched off. */
+const wanted = {
+  get() {
+    try {
+      return sessionStorage.getItem('sound') === 'on';
+    } catch {
+      return false;
+    }
+  },
+  set(on: boolean) {
+    try {
+      sessionStorage.setItem('sound', on ? 'on' : 'off');
+    } catch {}
+  },
+};
+
 /** Music made in the browser, off until someone asks for it. */
 export class Sound<Now extends unknown[]> {
   private score?: Score;
   on = false;
   private rest = 0;
 
+  private readonly button = document.querySelector<HTMLButtonElement>('.sound')!;
+
   /** `compose` is asked for the music of every moment. */
   constructor(private readonly compose: (score: Score, ...now: Now) => void) {
-    const button = document.querySelector<HTMLButtonElement>('.sound')!;
-    const text = button.querySelector('.sound__text')!;
-    button.addEventListener('click', () => {
-      this.on = !this.on;
-      this.score ??= new Score();
-      this.play(this.on);
-      button.setAttribute('aria-pressed', String(this.on));
-      text.textContent = this.on ? 'Sound is on' : 'Sound is off';
-    });
+    this.button.addEventListener('click', () => this.turn(!this.on));
     document.addEventListener('visibilitychange', () => {
       if (this.on) this.play(!document.hidden);
     });
+    if (wanted.get()) this.carryOn();
+  }
+
+  private turn(on: boolean) {
+    this.on = on;
+    wanted.set(on);
+    this.score ??= new Score();
+    this.play(on);
+    this.button.setAttribute('aria-pressed', String(on));
+    this.button.querySelector('.sound__text')!.textContent = on ? 'Sound is on' : 'Sound is off';
+  }
+
+  /** The visitor had the sound on when leaving the other page: play on as soon as the browser allows it, which may take a click or a key. */
+  private carryOn() {
+    const { ctx } = (this.score = new Score());
+    const waiting = new AbortController();
+    const start = (e: Event) => {
+      if (e.type === 'statechange' && ctx.state !== 'running') return;
+      waiting.abort();
+      // the button does its own work
+      if (!this.on && !(e.target instanceof Node && this.button.contains(e.target))) this.turn(true);
+    };
+    ctx.addEventListener('statechange', start, { signal: waiting.signal });
+    for (const type of ['pointerup', 'keydown']) document.addEventListener(type, start, { signal: waiting.signal });
   }
 
   /** Fades in or out, and stops the audio engine once it is silent. */

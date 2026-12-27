@@ -30,7 +30,6 @@ async function visit() {
   check('the wheel scrolls', (await page.evaluate(() => scrollY)) > 2000);
   const links = await page.$$('.spectrum a');
   check('one line in the spectrum per chapter', links.length === 12);
-  check('a door leads to Near Light', await page.$eval('.near', (a) => a.href.endsWith('solar-system.html') && a.offsetParent !== null || getComputedStyle(a).position === 'fixed'));
   await links[7].click();
   await wait(2600);
   check('a spectrum line jumps to its chapter', (await shown(page)) === 'blackhole', await shown(page));
@@ -71,6 +70,56 @@ async function visit() {
   await shot(page, 'credits');
   check('nothing overflows sideways', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   clean(page, 'during a visit');
+  await browser.close();
+}
+
+/** Both pages are one site: the same header, a menu of everything, and sound that goes along. */
+async function crossing() {
+  const browser = await launch();
+  const page = await open(browser, '', listen);
+  await ready(page);
+  const header = () => page.$$eval('.site a:not([aria-hidden]), .site button', (all) => all.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)].join(' ')).join('; '));
+  const current = () => text(page, '.site__pages [aria-current="page"]');
+  const before = await header();
+  check('the header says which page this is', (await current()) === 'Back in time', before);
+  await page.click('.sound');
+  await page.click('.site__menu');
+  await wait(400);
+  check('the menu opens over the page', await page.$eval('.menu', (m) => m.open && m.contains(document.activeElement) && m.scrollWidth <= innerWidth));
+  await page.mouse.wheel({ deltaY: 900 });
+  await wait(500);
+  check('and the page behind it stays where it is', (await page.evaluate(() => scrollY)) < 5);
+  await page.keyboard.press('Escape');
+  await wait(300);
+  check('Escape closes it and gives the keyboard back', await page.evaluate(() => !document.querySelector('.menu').open && document.activeElement.className === 'site__menu'));
+  await page.evaluateOnNewDocument(() => addEventListener('pagereveal', (e) => (window.blended = !!e.viewTransition)));
+  await page.click('.site__menu');
+  await Promise.all([page.waitForNavigation(), page.$$eval('.menu a', (all) => all.find((a) => a.textContent === 'Titan').click())]);
+  check('one page blends into the other', await page.evaluate(() => window.blended));
+  await page.waitForFunction(() => document.querySelector('.world.on')?.id === 'titan', { timeout: 30000 });
+  check('it leads to any world on the other page', page.url().endsWith('solar-system.html#titan'), page.url());
+  check('where the header has not moved', (await header()).replace('Sound is on', 'Sound is off') === before && (await current()) === 'Solar system', await header());
+  check('and the sound plays on', await page.waitForFunction(() => document.querySelector('.sound').getAttribute('aria-pressed') === 'true' && heard.state === 'running', { timeout: 4000 }).then(() => true, () => false));
+  await page.click('.site__menu');
+  await wait(300);
+  check('the menu shows where one is', (await text(page, '.menu li [aria-current]')) === 'Titan');
+  await page.keyboard.press('Escape');
+  await wait(300);
+  check('and closing it does not leave the world', await page.evaluate(() => document.querySelector('.world.on')?.id === 'titan'));
+  await page.click('.site__menu');
+  await page.$$eval('.menu a', (all) => all.find((a) => a.textContent === 'Mars').click());
+  check('a world on the same page is a flight away', await page.waitForFunction(() => document.querySelector('.world.on')?.id === 'mars', { timeout: 20000 }).then(() => true, () => false), page.url());
+  await page.click('.site__menu');
+  await page.click('.menu__foot a');
+  await wait(400);
+  check('what is real can be read from anywhere', await page.$eval('.credits', (d) => d.open));
+  await page.keyboard.press('Escape');
+  await page.click('.site__menu');
+  await Promise.all([page.waitForNavigation(), page.$$eval('.menu ol a', (all) => all.find((a) => /^Andromeda/.test(a.textContent)).click())]);
+  await ready(page);
+  await wait(1200);
+  check('and every stop of the journey is there too', (await shown(page)) === 'andromeda', await shown(page));
+  clean(page, 'between the pages');
   await browser.close();
 }
 
@@ -136,6 +185,11 @@ async function brokenCode() {
   const browser = await launch();
   const page = await open(browser, '', intercept(/main\.ts$|assets\/index-.*\.js$/, refuse));
   check('when the code cannot load, the text shows', await fallback(page));
+  await page.click('.site__menu');
+  await wait(300);
+  await page.$$eval('.menu ol a', (all) => all.find((a) => /^Andromeda/.test(a.textContent)).click());
+  await wait(300);
+  check('and the menu still works', await page.evaluate(() => !document.querySelector('.menu').open && Math.abs(document.querySelector('#andromeda').getBoundingClientRect().top) < 5));
   await browser.close();
 }
 
@@ -171,5 +225,5 @@ async function brokenBirthday() {
   await browser.close();
 }
 
-await Promise.all([visit(), deepLink(), calm(), withoutWebGL(), brokenScene(), brokenCode(), stalledScene(), brokenBirthday()].map(settle));
+await Promise.all([visit(), crossing(), deepLink(), calm(), withoutWebGL(), brokenScene(), brokenCode(), stalledScene(), brokenBirthday()].map(settle));
 finish();

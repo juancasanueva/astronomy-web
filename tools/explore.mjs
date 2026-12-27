@@ -186,7 +186,7 @@ async function phone() {
   check('two fingers zoom', near.height < turned.height * 0.6, (near.height / turned.height).toFixed(2));
   const layout = await page.evaluate(() => {
     const box = (q) => document.querySelector(q).getBoundingClientRect();
-    return { wide: document.documentElement.scrollWidth, apart: box('.world.on').bottom <= box('.time').top + 1, top: box('.world.on').top, small: [...document.querySelectorAll('.world.on button, .world.on a, .deck a, .deck input, .top a, .top button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 24).map((e) => e.textContent) };
+    return { wide: document.documentElement.scrollWidth, apart: box('.world.on').bottom <= box('.time').top + 1, top: box('.world.on').top, small: [...document.querySelectorAll('.world.on button, .world.on a, .deck a, .deck input, .site a, .site button')].filter((e) => e.offsetParent && e.getBoundingClientRect().height < 24).map((e) => e.textContent) };
   });
   check('on a phone the words stay clear of the controls', layout.wide <= 390 && layout.apart && layout.top > 40, JSON.stringify(layout));
   check('and everything is large enough to touch', !layout.small.length, layout.small.join());
@@ -253,7 +253,7 @@ async function short() {
     await page.evaluate(() => (document.querySelector('.world.on').scrollTop = 0));
     await wait(500);
     const out = await page.evaluate(() => {
-      const bar = document.querySelector('.top__back span, .top__back').getBoundingClientRect();
+      const bar = document.querySelector('.site__pages').getBoundingClientRect();
       const time = document.querySelector('.time').getBoundingClientRect();
       const meets = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
       return [...document.querySelectorAll('.world')].filter((c) => c.getBoundingClientRect().top < (bar.top + bar.bottom) / 2 + 8 || meets(c.getBoundingClientRect(), time)).map((c) => c.id);

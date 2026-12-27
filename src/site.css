@@ -1,0 +1,107 @@
+/* What both pages share around their pictures: the header, the menu and the way from one page to the other. */
+::view-transition-group(*) { animation-duration: 0.5s; }
+
+.site {
+  position: fixed; z-index: 6; inset: 0 0 auto; padding: clamp(1rem, 3vh, 2rem) var(--edge) 0; display: flex; align-items: center; gap: clamp(1.1rem, 2.2vw, 2rem);
+  color: var(--ink); font: 500 0.9rem/1 var(--display); font-stretch: 96%; pointer-events: none; view-transition-name: site; transition: color 0.5s;
+}
+.site::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2.5rem; background: linear-gradient(rgb(3 5 8 / 0.62), rgb(3 5 8 / 0.36) 50%, transparent); transition: opacity 0.5s; }
+.on-plate .site::before, .on-light .site::before { opacity: 0; }
+.site > * { pointer-events: auto; }
+.site__mark { display: grid; margin-right: -0.4rem; }
+.site__mark svg { width: 1.9rem; height: 1.9rem; overflow: visible; fill: currentColor; }
+.site__mark ellipse { fill: none; stroke: var(--sodium); stroke-width: 1.7; }
+.site__pages { display: flex; gap: inherit; margin-right: auto; }
+.site__pages a { position: relative; display: flex; align-items: center; min-height: 2.75rem; color: var(--ink-soft); text-decoration: none; white-space: nowrap; transition: color 0.2s; }
+.site__pages a[aria-current] { color: var(--ink); }
+.site__pages a[aria-current]::after { content: ''; position: absolute; inset: auto 0 0.45rem; height: 2px; background: var(--sodium); view-transition-name: here; }
+.site__menu, .menu__close { min-height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-stretch: inherit; cursor: pointer; }
+.site :is(a, button):hover, .menu__close:hover { color: var(--sodium); }
+.sound { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--ink); cursor: pointer; font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
+.sound:hover { color: var(--sodium); }
+/* "On" and "off" differ in width: keep the bars where they are. */
+.sound__text { min-width: 5.2rem; text-align: left; }
+.sound__bars { display: flex; align-items: center; gap: 2px; height: 1rem; }
+.sound__bars i { width: 2px; height: 22%; background: currentColor; transition: height 0.3s; }
+.sound[aria-pressed='true'] .sound__bars i { animation: bars 1.3s ease-in-out infinite alternate; }
+.sound__bars i:nth-child(2) { animation-delay: -0.7s !important; }
+.sound__bars i:nth-child(3) { animation-delay: -0.35s !important; }
+.sound__bars i:nth-child(4) { animation-delay: -1s !important; }
+@keyframes bars { to { height: 100%; } }
+
+/* ---------- the menu ---------- */
+.menu {
+  --ink: #f4ede1; --ink-soft: #c9c3b8; --sodium: #ffb65c; --row: clamp(2.1rem, 4.9vh, 2.6rem);
+  position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; border: 0;
+  padding: clamp(4.6rem, 10vh, 6.5rem) var(--edge) 1.5rem; overflow: hidden auto; overscroll-behavior: contain; color: var(--ink); background: rgb(5 7 11 / 0.92);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-content: start; gap: 1.6rem clamp(2rem, 7vw, 8rem);
+  opacity: 0; transition: opacity 0.3s, display 0.3s allow-discrete, overlay 0.3s allow-discrete;
+}
+.menu[open] { display: grid; opacity: 1; }
+@starting-style { .menu[open] { opacity: 0; } }
+.menu::backdrop { background: none; }
+/* Only the picture shines through, not the words in front of it. */
+html:has(.menu[open]) :is(.site, main, .hud, .deck, .marks) { opacity: 0 !important; transition: opacity 0.2s; }
+.menu__close { position: fixed; top: clamp(1rem, 3vh, 2rem); right: var(--edge); font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
+.menu h2 { font-size: clamp(1.7rem, 1.2rem + 1.5vw, 2.6rem); font-stretch: 150%; font-weight: 620; text-transform: uppercase; margin-left: -0.04em; }
+.menu a { text-decoration: none; }
+.menu p { margin-top: 0.5rem; color: var(--ink-soft); font-size: 1.05rem; line-height: 1.35; }
+.menu :is(ol, ul) { position: relative; margin: 1.1rem 0 0; padding: 0; list-style: none; font: 500 1.05rem/1.1 var(--display); font-stretch: 88%; }
+.menu li a { display: inline-flex; align-items: center; min-height: var(--row); }
+.menu li a[aria-current] { color: var(--sodium); }
+/* The spectrum of the journey, turned upright. */
+.menu ol { padding-left: 1.5rem; }
+.menu ol::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 0.4rem; background: linear-gradient(#4a1d96, #3a1ec0 8%, #1540e0 18%, #0a8fd8 27%, #10b9a0 34%, #35c23c 44%, #c9d614 55%, #f7c60c 61%, #ff8a0a 69%, #f5330f 79%, #c41114 88%, #7d1013); mask: repeating-linear-gradient(#000 0 calc(var(--row) - 3px), transparent 0 var(--row)); }
+.menu ol a { display: flex; justify-content: space-between; gap: 1rem; white-space: nowrap; }
+.menu ol span { font: 300 0.98rem/1.1 var(--text); color: var(--ink-soft); text-align: right; }
+.menu ul li { display: flex; flex-wrap: wrap; column-gap: 1.1rem; }
+.menu ul a:first-child { flex: 0 0 8.4rem; gap: 0.75rem; }
+.menu ul a:not(:first-child) { font-size: 0.95rem; color: var(--ink-soft); }
+.menu ul a:not(:first-child)[aria-current] { color: var(--sodium); }
+.menu li a:hover, .menu ol a:hover span { color: var(--sodium) !important; }
+.menu .ball { flex: none; margin-inline: calc((1.9rem - var(--d)) / 2); }
+.menu .ball--sun { --d: 1.7rem; }
+.menu__foot { grid-column: 1 / -1; }
+.menu__foot a { display: inline-block; padding: 0.7rem 0; text-decoration: underline; }
+
+/* ---------- the worlds in small, in the menu and in the list of Near Light ---------- */
+.ball { display: block; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle at 34% 30%, var(--c), color-mix(in oklab, var(--c), #05070b 72%) 88%); transition: box-shadow 0.25s; }
+.ball--all { --d: 1.5rem; background: radial-gradient(circle, #ffe2b4 0 12%, transparent 14% 38%, currentColor 40% 44%, transparent 46% 64%, currentColor 66% 70%, transparent 72%); }
+.ball--sun { --d: 2rem; background: #ffdca6; box-shadow: 0 0 16px rgb(255 182 92 / 0.55); }
+.ball--mercury { --d: 0.42rem; --c: #b8aca0; }
+.ball--venus { --d: 0.68rem; --c: #ecd3a1; }
+.ball--earth { --d: 0.7rem; --c: #6fa4e6; }
+.ball--mars { --d: 0.5rem; --c: #d9824f; }
+.ball--ceres { --d: 0.28rem; --c: #a8a39c; }
+.ball--jupiter { --d: 1.55rem; background: radial-gradient(circle at 34% 30%, transparent 30%, rgb(5 7 11 / 0.72) 92%), linear-gradient(172deg, #cfc0ab 22%, #a8764c 27% 36%, #ece0cd 40% 52%, #b98457 56% 64%, #d9cbb5 68%); }
+.ball--saturn { --d: 1.2rem; --c: #ecd09a; position: relative; }
+.ball--saturn::after { content: ''; position: absolute; inset: 0.32rem -0.5rem; border: 2px solid #cdb68c; border-radius: 50%; rotate: -14deg; clip-path: polygon(0 0, 24% 0, 24% 52%, 76% 52%, 76% 0, 100% 0, 100% 100%, 0 100%); }
+.ball--uranus { --d: 0.95rem; --c: #a5dbe0; }
+.ball--neptune { --d: 0.93rem; --c: #8cbbe8; }
+.ball--pluto { --d: 0.34rem; --c: #d8c1a8; }
+.ball--voyager1 { --d: 0.7rem; border-radius: 0; background: linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat, linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat; rotate: 45deg; }
+
+@media (max-width: 48rem) {
+  .site { gap: 1.1rem; }
+  .site__mark { display: none; }
+  .sound__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sound { min-width: 2rem; justify-content: flex-end; }
+  .menu { --row: 2.75rem; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; }
+  .menu ul a:first-child { flex-basis: 7.6rem; }
+}
+@media (min-width: 48.01rem) and (max-width: 68rem) {
+  .menu { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 2.2rem; }
+  .menu ul a:first-child { flex-basis: 7.6rem; }
+}
+@media (max-width: 23rem) {
+  .site { gap: 0.8rem; font-stretch: 78%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sound[aria-pressed='true'] .sound__bars i { animation: none; height: 70%; }
+  .menu { transition: none; }
+}
+/* Without WebGL the pages scroll as text under the header; without scripts nothing could open the menu. */
+html:is(.no-gl, :not(.js)) :is(.sound, .skip[href='#rail']) { display: none; }
+html:not(.js) .site__menu { display: none; }
+html:is(.no-gl, :not(.js)) .site::before { opacity: 1; inset-block-end: -0.4rem; background: var(--void); }
+html:is(.no-gl, :not(.js)) .site { --ink: #f4ede1; --ink-soft: #c9c3b8; --sodium: #ffb65c; }

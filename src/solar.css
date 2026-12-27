@@ -6,12 +6,6 @@ html:has(.solar) { overscroll-behavior: none; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .js .solar main::before { display: none; }
 
-.top { position: fixed; z-index: 4; inset: clamp(1rem, 3vh, 2rem) var(--edge) auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
-.top > * { pointer-events: auto; }
-.top .sound { position: static; }
-.top__back { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; text-decoration: none; font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
-.top__back::before { content: ''; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; rotate: 45deg; }
-
 /* ---------- names in space ---------- */
 .marks { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
 .mark {
@@ -89,21 +83,6 @@ html:has(.solar) { overscroll-behavior: none; }
 .rail a:hover { color: var(--ink); }
 .rail a[aria-current] { color: var(--sodium); }
 .rail a[aria-current] .ball { box-shadow: 0 0 0 3px var(--void), 0 0 0 4.5px var(--sodium); }
-.ball { display: block; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle at 34% 30%, var(--c), color-mix(in oklab, var(--c), #05070b 72%) 88%); transition: box-shadow 0.25s; }
-.ball--all { --d: 1.5rem; background: radial-gradient(circle, #ffe2b4 0 12%, transparent 14% 38%, currentColor 40% 44%, transparent 46% 64%, currentColor 66% 70%, transparent 72%); }
-.ball--sun { --d: 2rem; background: #ffdca6; box-shadow: 0 0 16px rgb(255 182 92 / 0.55); }
-.ball--mercury { --d: 0.42rem; --c: #b8aca0; }
-.ball--venus { --d: 0.68rem; --c: #ecd3a1; }
-.ball--earth { --d: 0.7rem; --c: #6fa4e6; }
-.ball--mars { --d: 0.5rem; --c: #d9824f; }
-.ball--ceres { --d: 0.28rem; --c: #a8a39c; }
-.ball--jupiter { --d: 1.55rem; background: radial-gradient(circle at 34% 30%, transparent 30%, rgb(5 7 11 / 0.72) 92%), linear-gradient(172deg, #cfc0ab 22%, #a8764c 27% 36%, #ece0cd 40% 52%, #b98457 56% 64%, #d9cbb5 68%); }
-.ball--saturn { --d: 1.2rem; --c: #ecd09a; position: relative; }
-.ball--saturn::after { content: ''; position: absolute; inset: 0.32rem -0.5rem; border: 2px solid #cdb68c; border-radius: 50%; rotate: -14deg; clip-path: polygon(0 0, 24% 0, 24% 52%, 76% 52%, 76% 0, 100% 0, 100% 100%, 0 100%); }
-.ball--uranus { --d: 0.95rem; --c: #a5dbe0; }
-.ball--neptune { --d: 0.93rem; --c: #8cbbe8; }
-.ball--pluto { --d: 0.34rem; --c: #d8c1a8; }
-.ball--voyager1 { --d: 0.7rem; border-radius: 0; background: linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat, linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat; rotate: 45deg; }
 
 /* The credits wait below the fold of a page that does not scroll: open them from the overview. */
 .solar .credits { position: fixed; inset: 0 auto 0 0; width: min(46rem, 100%); max-width: none; height: 100%; max-height: none; margin: 0; padding: clamp(1rem, 3vh, 2rem) var(--edge) 4rem; border: 0; align-content: start; overflow: auto; color: var(--ink-soft); }
@@ -112,7 +91,7 @@ html:has(.solar) { overscroll-behavior: none; }
 .solar .credits form { display: flex; margin-bottom: 1.5rem; }
 .about, .credits__close { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sodium); font: inherit; cursor: pointer; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .about:hover, .credits__close:hover { text-decoration-thickness: 2px; }
-.note { position: absolute; top: 100%; right: 0; width: min(19rem, 62vw); margin: 0.2rem 0 0; text-align: right; font-size: 0.95rem; line-height: 1.35; opacity: 0; transition: opacity 0.8s; text-shadow: 0 0 12px var(--void), 0 0 3px var(--void); }
+.note { position: fixed; z-index: 4; top: calc(clamp(1rem, 3vh, 2rem) + 2.75rem); right: var(--edge); pointer-events: none; width: min(19rem, 62vw); margin: 0.2rem 0 0; text-align: right; font-size: 0.95rem; line-height: 1.35; opacity: 0; transition: opacity 0.8s; text-shadow: 0 0 12px var(--void), 0 0 3px var(--void); }
 .note.on { opacity: 1; }
 
 @media (max-width: 62rem) {
@@ -133,6 +112,8 @@ html:has(.solar) { overscroll-behavior: none; }
   .time__label { min-width: 9.6rem; font-size: 0.92rem; }
   .facts { gap: 0.4rem 1.2rem; margin-top: 0.8em; }
   .facts dd { font-size: 1rem; }
+  /* the picture needs the room, and the menu leads there as well */
+  .world p:has(> .again) { display: none; }
   .world > * + *, .orbit > * + *, .ground > * + * { margin-top: 0.5em; }
 }
 @media (max-width: 62rem) and (orientation: landscape) {

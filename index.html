@@ -6,19 +6,22 @@
     <title>Old Light: a journey back through the night sky</title>
     <meta name="description" content="Looking up is looking back. Follow starlight from a mountaintop observatory to the first light in the universe, 13.8 billion years ago." />
     <meta name="theme-color" content="#05070b" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Cpath d='M16 3l2.2 10.8L29 16l-10.8 2.2L16 29l-2.2-10.8L3 16l10.8-2.2z' fill='%23ffd9a0'/%3E%3C/svg%3E" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Cpath d='M16 5l1.9 9.1L27 16l-9.1 1.9L16 27l-1.9-9.1L5 16l9.1-1.9z' fill='%23ffd9a0'/%3E%3Cellipse cx='16' cy='16' rx='13.5' ry='4.6' transform='rotate(-24 16 16)' fill='none' stroke='%23ffd9a0' stroke-width='1.4'/%3E%3C/svg%3E" />
     <script>
       document.documentElement.classList.add('js');
       // The text is already in this file: show it if the code that lifts the cover cannot load.
       addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.add('no-gl'), true);
     </script>
+    <!-- Not in a stylesheet: on a first visit the browser asks for this before those have arrived. -->
+    <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/site.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
     <a class="skip" href="#moon">Skip to the journey</a>
+    <!-- site -->
     <canvas id="gl" aria-hidden="true"></canvas>
-    <a class="near" href="solar-system.html">Near Light</a>
     <div class="loading" role="status"><span class="loading__bar"></span><span class="loading__text">Opening the dome</span></div>
 
     <main>
@@ -191,7 +194,7 @@
       </section>
     </main>
 
-    <footer class="credits">
+    <footer class="credits" id="real">
       <h2>What is real here</h2>
       <p>The night sky is NASA’s Deep Star Maps 2020 with the 19,000 brightest stars from the HYG catalogue, in their true places and colours. The Moon uses Lunar Reconnaissance Orbiter imagery and laser altimetry. The first light is the nine-year WMAP map. Distances to the Moon, the Sun, Saturn and Voyager 1 are worked out for the moment you load the page. The cosmic web is a small gravity simulation, run backwards.</p>
       <p>The Sun, Saturn, the black hole, the pillars and Andromeda are drawn from what we know of them, not photographed. The path of light around the black hole is calculated ray by ray. The observatory, Voyager 1 and the ring ice were modelled in Blender.</p>
@@ -206,7 +209,6 @@
       </div>
       <p class="hud__then"><span class="hud__label">On Earth then</span> <span class="hud__event"></span></p>
       <nav class="spectrum" aria-label="Chapters"><span class="spectrum__band"></span><ol></ol><span class="spectrum__needle"></span></nav>
-      <button class="sound" type="button" aria-label="Sound" aria-pressed="false"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__text">Sound is off</span></button>
     </div>
     <noscript><style>.loading{display:none}</style></noscript>
   </body>
