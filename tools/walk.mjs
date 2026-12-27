@@ -1,4 +1,4 @@
-// Walks through the page the way a visitor would and reports what does not hold. Usage: node tools/walk.mjs <url> [out_dir]
+// Walks through the page the way a visitor would and reports what does not hold. Usage: node tools/walk.mjs <url> [out_dir] [part ...]
 import { check, clean, finish, intercept, launch, listen, open as openAt, refuse, settle, text, wait } from './visitor.mjs';
 
 const [url, out] = process.argv.slice(2);
@@ -74,8 +74,12 @@ async function visit() {
 }
 
 /** Both pages are one site: the same header, a menu of everything, and sound that goes along. */
+/** While one page blends into the other, a click reaches neither. */
+const blended = (page) => page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'), { timeout: 20000 });
+
 async function crossing() {
-  const browser = await launch();
+  // only one of the pages scrolls: its scrollbar must not push the header aside
+  const browser = await launch(['--hide-scrollbars']);
   const page = await open(browser, '', listen);
   await ready(page);
   const header = () => page.$$eval('.site a:not([aria-hidden]), .site button', (all) => all.map((e) => [e.textContent, Math.round(e.getBoundingClientRect().x), Math.round(e.getBoundingClientRect().y)].join(' ')).join('; '));
@@ -97,6 +101,7 @@ async function crossing() {
   await Promise.all([page.waitForNavigation(), page.$$eval('.menu a', (all) => all.find((a) => a.textContent === 'Titan').click())]);
   check('one page blends into the other', await page.evaluate(() => window.blended));
   await page.waitForFunction(() => document.querySelector('.world.on')?.id === 'titan', { timeout: 30000 });
+  await blended(page);
   check('it leads to any world on the other page', page.url().endsWith('solar-system.html#titan'), page.url());
   check('where the header has not moved', (await header()).replace('Sound is on', 'Sound is off') === before && (await current()) === 'Solar system', await header());
   check('and the sound plays on', await page.waitForFunction(() => document.querySelector('.sound').getAttribute('aria-pressed') === 'true' && heard.state === 'running', { timeout: 4000 }).then(() => true, () => false));
@@ -120,6 +125,82 @@ async function crossing() {
   await wait(1200);
   check('and every stop of the journey is there too', (await shown(page)) === 'andromeda', await shown(page));
   clean(page, 'between the pages');
+  await browser.close();
+}
+
+/** Someone who changes their mind, or does not wait for the page. */
+async function hurry() {
+  const browser = await launch();
+  const page = await open(browser);
+  await ready(page);
+  await wait(800);
+  const pick = (p, id) => p.$eval(`:is(.spectrum, .menu) a[href="#${id}"]`, (a) => a.click());
+  const height = () => page.evaluate(() => Math.round(scrollY));
+  await pick(page, 'pillars');
+  await wait(400);
+  await pick(page, 'observatory');
+  await wait(2600);
+  check('the second of two quick choices counts', (await height()) < 5 && (await shown(page)) === 'observatory', `${await shown(page)} at ${await height()}px`);
+  await page.setViewport({ width: 1920, height: 1080 });
+  await page.click('.site__menu');
+  await wait(400);
+  for (const key of ['ArrowDown', 'PageDown', 'End']) await page.keyboard.press(key);
+  await wait(900);
+  check('no key moves the page behind the menu', (await height()) < 5, `${await height()}px`);
+  await page.setViewport({ width: 320, height: 568 });
+  await wait(300);
+  const cut = await page.$$eval('.menu li a, .menu li span', (all) => all.filter((e) => e.getBoundingClientRect().right > innerWidth - 8).map((e) => e.textContent));
+  check('on the smallest phone the menu fits', !cut.length, cut.join());
+  await page.close();
+  const slow = intercept(/\.(webp|jpg|png|glb|bin|json)$/, (r) => setTimeout(() => r.continue().catch(() => {}), 2500));
+  for (const [where, id, lit] of [['', 'saturn', '.spectrum a[aria-current]'], ['solar-system.html', 'mars', '.menu li [aria-current]']]) {
+    const early = await open(browser, where, async (p) => {
+      await slow(p);
+      await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+    });
+    const waiting = await early.evaluate(() => !document.querySelector('.loading.done'));
+    await pick(early, id);
+    await early.waitForSelector('.loading.done', { timeout: 40000 });
+    await wait(1500);
+    const at = await early.$eval(lit, (a) => a.hash);
+    check(`a choice made while ${where || 'the first page'} loads is kept`, waiting && at === `#${id}` && early.url().endsWith(at), at);
+    clean(early, 'after an early choice');
+    await early.close();
+  }
+  await browser.close();
+}
+
+/** The Back button shows a page as it was left, with everything it knew then. */
+async function back() {
+  const browser = await launch(['--disable-back-forward-cache', '--autoplay-policy=no-user-gesture-required']);
+  const page = await open(browser, '', async (p) => {
+    await listen(p);
+    await p.evaluateOnNewDocument(() => addEventListener('pageshow', (e) => (window.kept = e.persisted)));
+  });
+  await ready(page);
+  const pressed = (on) => page.waitForFunction((on) => document.querySelector('.sound').getAttribute('aria-pressed') === on && (window.heard?.state === 'running') === (on === 'true'), { timeout: 5000 }, String(on)).then(() => true, () => false);
+  await page.click('.sound');
+  await wait(300);
+  await Promise.all([page.waitForNavigation(), page.click('.site__pages a:not([aria-current])')]);
+  await page.waitForSelector('.loading.done', { timeout: 40000 });
+  await blended(page);
+  await pressed(true);
+  await page.click('.sound');
+  await wait(300);
+  await page.goBack();
+  await wait(1500);
+  await blended(page);
+  check('sound turned off stays off on the way back', (await page.evaluate(() => window.kept)) && (await pressed(false)));
+  await page.click('.sound');
+  await wait(300);
+  await page.goForward();
+  check('and turned on it comes along', (await pressed(true)) && (await page.evaluate(() => window.kept)));
+  await page.reload();
+  await page.waitForSelector('.loading.done', { timeout: 40000 });
+  await page.focus('.sound');
+  await page.keyboard.press('Tab');
+  await page.mouse.click(700, 330);
+  check('and passing its button with the keyboard does not lose it', await pressed(true));
   await browser.close();
 }
 
@@ -225,5 +306,11 @@ async function brokenBirthday() {
   await browser.close();
 }
 
-await Promise.all([visit(), crossing(), deepLink(), calm(), withoutWebGL(), brokenScene(), brokenCode(), stalledScene(), brokenBirthday()].map(settle));
+// Three at a time: more of them fill the memory of a small graphics card, and then every page stalls. Name parts after the folder to run only those.
+const parts = { visit, crossing, hurry, back, deepLink, calm, withoutWebGL, brokenScene, brokenCode, stalledScene, brokenBirthday };
+const asked = process.argv.slice(4).filter((n) => parts[n]);
+const queue = asked.length ? asked : Object.keys(parts);
+await Promise.all([0, 1, 2].map(async () => {
+  while (queue.length) await settle(parts[queue.shift()]());
+}));
 finish();

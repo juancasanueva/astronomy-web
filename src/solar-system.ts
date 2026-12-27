@@ -61,6 +61,10 @@ function start() {
   const abort = new AbortController();
   const listen = { signal: abort.signal };
   let here: Place = 'all';
+  /** The place to open at. The header works while the page loads, so this can still change. */
+  const linked = location.hash.slice(1);
+  let asked: Place = known(linked) ? linked : 'all';
+  let begun = false;
   /** Whatever had the keyboard goes away with the old words: what gets it once the new ones are there. */
   let handTo = '';
 
@@ -86,6 +90,11 @@ function start() {
   };
 
   const go = (to: Place, instant = world.calm) => {
+    history.replaceState(null, '', to === 'all' ? location.pathname + location.search : `#${to}`);
+    if (!begun) {
+      asked = to;
+      return;
+    }
     leaveGround(false);
     if (document.activeElement?.closest('.world')) handTo = document.activeElement.closest('.family') ? '.family [aria-current]' : '.land, .family [aria-current]';
     const id = to === 'all' ? 'sun' : to;
@@ -96,14 +105,12 @@ function start() {
     if (visiting && !document.getElementById(to)?.querySelector(`.moment[data-when="${visiting.dataset.when}"]`)) visit();
     here = to;
     markMenu(to);
-    history.replaceState(null, '', to === 'all' ? location.pathname + location.search : `#${to}`);
     trip.firstElementChild!.textContent = instant ? '' : to === 'all' ? 'Pulling back' : `Light would need ${lightTime(km)} for this trip.`;
     trip.classList.toggle('on', !instant);
     show();
     stops.find((a) => a.hasAttribute('aria-current'))?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: world.calm ? 'auto' : 'smooth' });
-    if (instant && begun) blink();
+    if (instant) blink();
   };
-  let begun = false;
   let dark = 0;
   const blink = () => (dark = 1);
 
@@ -282,9 +289,9 @@ function start() {
     if (!fingers.delete(e.pointerId)) return;
     spread = 0;
     if (!fingers.size) root.classList.remove('steering');
-    if (e.type === 'pointerup' && travelled < 6) {
-      const id = named ?? under(e.clientX, e.clientY);
-      if (id && id !== here && !descent) go(id);
+    if (e.type === 'pointerup' && !e.button && travelled < 6) {
+      const id = named ?? (descent ? undefined : under(e.clientX, e.clientY));
+      if (id && id !== here) go(id);
     }
   };
   canvas.addEventListener('pointerup', release, listen);
@@ -417,21 +424,26 @@ function start() {
   let fake = 0;
   const creep = setInterval(() => cover.style.setProperty('--load', `${(fake = fake + (92 - fake) * 0.12)}%`), 120);
   void document.fonts.load('520 20px "Anybody Variable"');
-  const asked = location.hash.slice(1);
-  const first: Place = known(asked) ? asked : 'all';
-  const opening: WorldId = first === 'all' ? 'earth' : first;
+  const arrive = async () => {
+    let at: Place;
+    do {
+      at = asked;
+      await Promise.all([world.prepare(0), system.globe(at === 'all' ? 'earth' : at)?.approach().catch((e) => console.error(e))]);
+    } while (at !== asked);
+  };
   const tooLate = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The worlds took over a minute to arrive.')), 60_000));
-  Promise.race([Promise.all([world.prepare(0), system.globe(opening)?.approach().catch((e) => console.error(e))]), tooLate]).then(() => {
+  Promise.race([arrive(), tooLate]).then(() => {
     clearInterval(creep);
     cover.style.setProperty('--load', '100%');
     cover.classList.add('done');
     deck.hidden = false;
-    if (first === 'all' && !world.calm) {
+    begun = true;
+    if (asked === 'all' && !world.calm) {
       // open at home, then pull back until everything is in view
       system.go('earth', true);
       go('all');
-    } else go(first, true);
-    begun = true;
+    } else go(asked, true);
+    dark = 0; // the cover lifts by itself
     requestAnimationFrame(loop);
   }, (error) => {
     clearInterval(creep);

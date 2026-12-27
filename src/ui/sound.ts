@@ -170,6 +170,7 @@ export class Sound<Now extends unknown[]> {
   private score?: Score;
   on = false;
   private rest = 0;
+  private waiting?: AbortController;
 
   private readonly button = document.querySelector<HTMLButtonElement>('.sound')!;
 
@@ -180,9 +181,17 @@ export class Sound<Now extends unknown[]> {
       if (this.on) this.play(!document.hidden);
     });
     if (wanted.get()) this.carryOn();
+    // Back and Forward can show the page as it was left: the setting may have changed since
+    addEventListener('pageshow', (e) => {
+      if (!e.persisted) return;
+      this.waiting?.abort();
+      if (wanted.get() && !this.on) this.carryOn();
+      else if (!wanted.get() && this.on) this.turn(false);
+    });
   }
 
   private turn(on: boolean) {
+    this.waiting?.abort();
     this.on = on;
     wanted.set(on);
     this.score ??= new Score();
@@ -193,16 +202,18 @@ export class Sound<Now extends unknown[]> {
 
   /** The visitor had the sound on when leaving the other page: play on as soon as the browser allows it, which may take a click or a key. */
   private carryOn() {
-    const { ctx } = (this.score = new Score());
-    const waiting = new AbortController();
+    const { ctx } = (this.score ??= new Score());
+    const waiting = (this.waiting = new AbortController());
     const start = (e: Event) => {
       if (e.type === 'statechange' && ctx.state !== 'running') return;
-      waiting.abort();
       // the button does its own work
-      if (!this.on && !(e.target instanceof Node && this.button.contains(e.target))) this.turn(true);
+      if (!(e.target instanceof Node && this.button.contains(e.target))) this.turn(true);
     };
     ctx.addEventListener('statechange', start, { signal: waiting.signal });
     for (const type of ['pointerup', 'keydown']) document.addEventListener(type, start, { signal: waiting.signal });
+    // kept by Back or Forward, the engine may never have stopped
+    if (ctx.state === 'running') this.turn(true);
+    else void ctx.resume();
   }
 
   /** Fades in or out, and stops the audio engine once it is silent. */

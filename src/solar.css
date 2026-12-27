@@ -146,5 +146,6 @@ html:is(.no-gl, :not(.js)) .solar .words::before { display: none; }
 html:is(.no-gl, :not(.js)) .solar .words { position: static; width: auto; padding: 6rem var(--edge) 0; pointer-events: auto; }
 html:is(.no-gl, :not(.js)) .solar .world { position: static; width: auto; max-height: none; padding: 0; overflow: visible; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
 html:is(.no-gl, :not(.js)) .solar :is(.skip, .deck, .marks, .trip, .veil, .moment, .land, .acts, .air, .sound, .hint, .about, .credits form) { display: none; }
+html:is(.no-gl, :not(.js)) .solar :is(.world, #real) { scroll-margin-top: 6rem; }
 html:is(.no-gl, :not(.js)) .solar .ground { display: block; margin-top: 1.6em; }
 html:is(.no-gl, :not(.js)) .solar .credits { display: grid; position: static; width: auto; height: auto; }

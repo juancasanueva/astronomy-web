@@ -13,7 +13,8 @@ export const finish = () => {
   console.log(failed ? `${failed} failed` : 'all good');
   process.exit(failed ? 1 : 0);
 };
-export const launch = () => puppeteer.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', headless: true, args });
+/** `without` names switches Puppeteer sets by itself, to have the browser behave as it does for a visitor. */
+export const launch = (without = []) => puppeteer.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', headless: true, args, ignoreDefaultArgs: without });
 export const open = async (browser, address, before) => {
   const page = await browser.newPage();
   page.errors = [];

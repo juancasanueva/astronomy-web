@@ -212,6 +212,33 @@ async function phone() {
   await browser.close();
 }
 
+/** The names beside the worlds, under a mouse. */
+async function names() {
+  const browser = await launch();
+  const page = await open(browser);
+  await ready(page);
+  await arrive(page, 'all');
+  await page.evaluate(() => system.clock.visit(new Date('2026-12-27T12:00:00Z')));
+  await wait(1200);
+  const seen = (not) => page.$$eval('.mark.on', (all, not) => all.map((m) => ((b) => ({ id: m.dataset.id, x: b.x + b.width / 2, y: b.y + b.height / 2 }))(m.getBoundingClientRect())).find((m) => m.id !== not && document.elementFromPoint(m.x, m.y)?.dataset.id === m.id), not);
+  const name = await seen('sun');
+  await page.mouse.click(name.x, name.y, { button: 'right' });
+  await wait(500);
+  check('the right mouse button does not fly anywhere', new URL(page.url()).hash === '', `${name.id}: ${page.url()}`);
+  await page.mouse.click(name.x, name.y);
+  check('the left one does', await arrive(page, name.id), name.id);
+  await page.evaluate(() => go('moon', true));
+  await arrive(page, 'moon');
+  await wait(900);
+  await press(page, '.land');
+  let other;
+  for (let i = 0; i < 40 && !other; i++) await wait(50), (other = await seen('moon'));
+  if (other) await page.mouse.click(other.x, other.y);
+  check('a name calls off a landing', !!other && (await arrive(page, other.id)) && !(await state(page)).stand, other?.id);
+  clean(page, 'among the names');
+  await browser.close();
+}
+
 async function calm() {
   const browser = await launch();
   const page = await open(browser, '#mars', still);
@@ -296,6 +323,13 @@ async function without() {
   check('without WebGL every world can be read about', await readable(noGL));
   check('with its distance', /kilometres from Earth/.test(await text(noGL, '#saturn .far')), await text(noGL, '#saturn .far'));
   check('and nothing offers what cannot work', await noGL.$$eval('.skip, .land, .jump, .veil, .moment, .sound, .deck, .about', (all) => all.every((e) => !e.offsetParent && getComputedStyle(e).display === 'none' || !e.getClientRects().length)));
+  const hidden = [];
+  for (const id of ['mars', 'titan', 'real']) {
+    await noGL.evaluate((id) => (location.hash = id), id);
+    await wait(200);
+    if (await noGL.evaluate((id) => (document.querySelector(`#${id} :is(h1, h2, h3)`) ?? document.getElementById(id)).getBoundingClientRect().top < document.querySelector('.site').getBoundingClientRect().bottom, id)) hidden.push(id);
+  }
+  check('and no link ends with its title under the header', !hidden.length, hidden.join());
   await shot(noGL, 'nogl');
   const noCode = await open(browser, '', intercept(/solar-system\.ts$|assets\/solar-system-.*\.js$/, refuse));
   check('the same when the code cannot load', await readable(noCode));
@@ -335,7 +369,7 @@ async function missingMap() {
 }
 
 // Three at a time, so that each page still draws quickly. Name parts after the folder to run only those.
-const parts = { visit, time, ground, phone, calm, short, without, missingMap };
+const parts = { visit, time, ground, phone, names, calm, short, without, missingMap };
 const asked = process.argv.slice(4).filter((n) => parts[n]);
 const queue = asked.length ? asked : Object.keys(parts);
 await Promise.all([0, 1, 2].map(async () => {

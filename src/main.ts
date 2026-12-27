@@ -54,17 +54,29 @@ function start() {
   // Jumping: warp up, cut at the peak, warp down again.
   let jump: { to: number; age: number; cut: boolean } | undefined;
   const credits = document.querySelector<HTMLElement>('.credits')!;
-  const go = (id: string) => {
+  /** Which chapter a link leads to, and how far down the page. */
+  const spot = (id: string) => {
     const real = id === credits.id;
     const i = real ? sections.length - 1 : sections.findIndex((s) => s.id === id);
-    if (i < 0) return;
-    void world.prepare(i);
-    const span = spans[i]!;
-    const to = real ? Math.min(lenis.limit, credits.offsetTop - 90) : i === 0 ? 0 : span.start + (span.end - span.start) * 0.17;
-    if (world.calm) lenis.scrollTo(to, { immediate: true, force: true });
-    else if (Math.abs(lenis.animatedScroll - to) < innerHeight) lenis.scrollTo(to);
-    else jump = { to, age: 0, cut: false };
-    if (!real) history.replaceState(null, '', `#${id}`);
+    const span = spans[i];
+    return span && { i, to: real ? Math.min(lenis.limit, credits.offsetTop - 90) : i === 0 ? 0 : span.start + (span.end - span.start) * 0.17 };
+  };
+  /** The chapter to open at. The header works while the page loads, so this can still change. */
+  let asked = location.hash.slice(1);
+  let begun = false;
+  const go = (id: string) => {
+    const goal = spot(id);
+    if (!goal) return;
+    if (id !== credits.id) history.replaceState(null, '', `#${id}`);
+    if (!begun) {
+      asked = id;
+      return;
+    }
+    void world.prepare(goal.i);
+    if (world.calm) lenis.scrollTo(goal.to, { immediate: true, force: true });
+    else if (jump && !jump.cut) jump.to = goal.to;
+    else if (Math.abs(lenis.animatedScroll - goal.to) < innerHeight) lenis.scrollTo(goal.to);
+    else jump = { to: goal.to, age: 0, cut: false };
   };
   document.addEventListener('click', (e) => {
     const link = (e.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
@@ -117,18 +129,23 @@ function start() {
   const cover = document.querySelector<HTMLElement>('.loading')!;
   let fake = 0;
   const creep = setInterval(() => cover.style.setProperty('--load', `${(fake = fake + (92 - fake) * 0.12)}%`), 120);
-  const first = Math.max(0, sections.findIndex((s) => `#${s.id}` === location.hash));
+  const opening = () => spot(asked) ?? { i: 0, to: 0 };
+  const arrive = async () => {
+    let i: number;
+    do await world.prepare((i = opening().i));
+    while (i !== opening().i);
+  };
   void document.fonts.load('520 20px "Anybody Variable"');
   const tooLate = new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The first scene took over a minute to arrive.')), 60_000));
-  Promise.race([world.prepare(first), tooLate]).then(async () => {
+  Promise.race([arrive(), tooLate]).then(async () => {
     clearInterval(creep);
     cover.style.setProperty('--load', '100%');
     cover.classList.add('done');
     document.querySelector<HTMLElement>('.hud')!.hidden = false;
-    if (first > 0) {
-      const s = spans[first]!;
-      lenis.scrollTo(s.start + (s.end - s.start) * 0.17, { immediate: true, force: true });
-    } else scrollTo(0, 0);
+    const { i: first, to } = opening();
+    if (to > 0) lenis.scrollTo(to, { immediate: true, force: true });
+    else scrollTo(0, 0);
+    begun = true;
     requestAnimationFrame(loop);
     // The rest arrives in travelling order while the first scene plays.
     for (let i = 1; i < stages.length; i++) await world.prepare((first + i) % stages.length).catch((e) => console.error(e));

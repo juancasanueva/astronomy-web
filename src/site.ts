@@ -59,7 +59,6 @@ export function header(page: keyof typeof PAGES): string {
         const menu = document.querySelector('.menu');
         document.querySelector('.site__menu').addEventListener('click', () => menu.showModal());
         menu.addEventListener('click', (e) => (e.target === menu || e.target.closest('a, button')) && menu.close());
-        menu.addEventListener('wheel', (e) => menu.scrollHeight <= menu.clientHeight && e.preventDefault(), { passive: false });
       }
     </script>`;
 }

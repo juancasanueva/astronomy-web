@@ -2,7 +2,8 @@
 ::view-transition-group(*) { animation-duration: 0.5s; }
 
 .site {
-  position: fixed; z-index: 6; inset: 0 0 auto; padding: clamp(1rem, 3vh, 2rem) var(--edge) 0; display: flex; align-items: center; gap: clamp(1.1rem, 2.2vw, 2rem);
+  position: fixed; z-index: 6; inset: 0 auto auto 0; width: 100vw; padding: clamp(1rem, 3vh, 2rem) var(--edge) 0; display: flex; align-items: center; gap: clamp(1.1rem, 2.2vw, 2rem);
+  /* 100vw: the same place on both pages, although only one has a scrollbar */
   color: var(--ink); font: 500 0.9rem/1 var(--display); font-stretch: 96%; pointer-events: none; view-transition-name: site; transition: color 0.5s;
 }
 .site::before { content: ''; position: absolute; z-index: -1; inset: 0 0 -2.5rem; background: linear-gradient(rgb(3 5 8 / 0.62), rgb(3 5 8 / 0.36) 50%, transparent); transition: opacity 0.5s; }
@@ -40,6 +41,7 @@
 .menu[open] { display: grid; opacity: 1; }
 @starting-style { .menu[open] { opacity: 0; } }
 .menu::backdrop { background: none; }
+html:has(.menu[open]) { overflow: hidden; }
 /* Only the picture shines through, not the words in front of it. */
 html:has(.menu[open]) :is(.site, main, .hud, .deck, .marks) { opacity: 0 !important; transition: opacity 0.2s; }
 .menu__close { position: fixed; top: clamp(1rem, 3vh, 2rem); right: var(--edge); font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
@@ -87,6 +89,7 @@ html:has(.menu[open]) :is(.site, main, .hud, .deck, .marks) { opacity: 0 !import
   .sound__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .sound { min-width: 2rem; justify-content: flex-end; }
   .menu { --row: 2.75rem; grid-template-columns: minmax(0, 1fr); gap: 2.6rem; }
+  .menu ol a { white-space: normal; }
   .menu ul a:first-child { flex-basis: 7.6rem; }
 }
 @media (min-width: 48.01rem) and (max-width: 68rem) {
