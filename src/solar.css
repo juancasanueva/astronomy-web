@@ -1,0 +1,128 @@
+/* Near Light: the parts that differ from the scroll journey. Tokens and shared pieces come from style.css. */
+.solar { overflow: hidden; }
+html:has(.solar) { overscroll-behavior: none; }
+.solar #gl { touch-action: none; cursor: grab; }
+.steering #gl { cursor: grabbing !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.js .solar main::before { display: none; }
+
+.top { position: fixed; z-index: 4; inset: clamp(1rem, 3vh, 2rem) var(--edge) auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.top > * { pointer-events: auto; }
+.top .sound { position: static; }
+.top__back { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; text-decoration: none; font: 500 0.9rem/1 var(--display); font-stretch: 96%; }
+.top__back::before { content: ''; width: 0.5rem; height: 0.5rem; border: solid currentColor; border-width: 0 0 1.5px 1.5px; rotate: 45deg; }
+
+/* ---------- names in space ---------- */
+.marks { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; }
+.mark {
+  position: absolute; left: 0; top: -0.8rem; padding: 0.35rem 0.4rem; border: 0; background: none; color: var(--ink); cursor: pointer;
+  font: 480 0.9rem/1 var(--display); font-stretch: 84%; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.35s, visibility 0s 0.35s; text-shadow: 0 0 6px var(--void), 0 0 2px var(--void);
+}
+.mark.on { opacity: 0.92; visibility: visible; pointer-events: auto; transition-delay: 0s; }
+.mark--moon { font-size: 0.8rem; color: var(--ink-soft); }
+.mark:hover { color: var(--sodium); }
+.steering .mark { pointer-events: none; }
+
+/* ---------- the words ---------- */
+.js .words::before { content: ''; position: absolute; inset: -34rem -14rem -12rem -8rem; background: radial-gradient(closest-side, rgb(3 5 8 / 0.62), rgb(3 5 8 / 0.3) 62%, transparent); }
+.js .words { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--deck) + 3.5vh); width: min(27rem, calc(100% - 2 * var(--edge))); pointer-events: none; }
+:root { --deck: 6.4rem; }
+.js .world { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; visibility: hidden; transform: translateY(1.2rem); transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s; }
+.js .world.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.8s 0.1s ease, transform 1s 0.1s var(--ease), visibility 0s; }
+.js .world.on > * { pointer-events: auto; }
+.world > * + * { margin-top: 0.7em; }
+.world h1 { font-size: clamp(3rem, 1.4rem + 5vw, 6.2rem); font-stretch: 150%; font-weight: 620; text-transform: uppercase; line-height: 0.92; margin-left: -0.04em; }
+.world h2 { font-size: clamp(2.4rem, 1.3rem + 3.6vw, 4.8rem); font-stretch: 70%; }
+.world .lead { font-size: 1.24em; }
+.world p { text-shadow: 0 0 18px rgb(3 5 8 / 0.75), 0 0 3px rgb(3 5 8 / 0.6); }
+.world:not(.world--all) p:not(.lead) { font-size: 0.94em; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.5rem 1.7rem; margin: 1.1em 0 0; }
+.facts dt { font: 300 0.92rem/1.2 var(--text); color: var(--ink-soft); }
+.facts dd { margin: 0.12rem 0 0; font: 500 1.12rem/1.1 var(--display); font-stretch: 78%; font-variant-numeric: tabular-nums; }
+.world .far { font-size: 0.86em !important; color: var(--ink-soft); }
+.family { display: flex; flex-wrap: wrap; gap: 0.1rem 1.05rem; margin: 0.8em 0 0; padding: 0; list-style: none; }
+.family a { display: inline-block; padding: 0.4rem 0; font: 500 0.95rem/1 var(--display); font-stretch: 88%; text-decoration: none; color: var(--ink); }
+.family a:hover { color: var(--sodium); }
+.family a[aria-current] { color: var(--sodium); }
+.veil, .land {
+  min-height: 2.75rem; padding: 0 1.2rem; border: 0; background: var(--ink); color: var(--void); cursor: pointer; font: 520 0.95rem/1 var(--display); font-stretch: 100%; transition: background 0.2s;
+}
+.moment { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sodium); font: inherit; text-align: left; text-shadow: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.moment:hover { text-decoration-thickness: 2px; }
+.veil:hover, .land:hover { background: var(--sodium); }
+.trip { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; transition: opacity 0.4s; font-size: 1.24em; line-height: 1.3; text-shadow: 0 0 18px rgb(3 5 8 / 0.75); }
+.trip.on { opacity: 1; transition-delay: 0.35s; }
+.trip__speed { min-height: 1.3em; margin-top: 0.5em; font-size: 0.8em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+/* ---------- the instruments ---------- */
+.deck { position: fixed; z-index: 3; inset: auto 0 0; padding: 0 var(--edge) max(1rem, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(3 5 8 / 0.55) 55%); pointer-events: none; }
+.deck > * { pointer-events: auto; }
+.time { position: absolute; right: var(--edge); bottom: calc(100% + 0.6rem); display: grid; grid-template-columns: auto auto; justify-content: end; justify-items: end; align-items: center; column-gap: 0.9rem; font: 500 1rem/1 var(--display); font-stretch: 84%; font-variant-numeric: tabular-nums; text-shadow: 0 0 10px rgb(3 5 8 / 0.9); }
+.time__date input { min-height: 2.75rem; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 1.2rem; }
+.time__date input::-webkit-calendar-picker-indicator { opacity: 0.6; cursor: pointer; }
+.time__hour { color: var(--ink-soft); }
+.time__now { grid-column: 1 / -1; min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sodium); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
+.time__pace { grid-column: 1 / -1; display: grid; justify-items: end; }
+.time__label { color: var(--ink-soft); }
+.time__pace input { -webkit-appearance: none; appearance: none; width: 14.5rem; height: 2.75rem; margin: 0; background: linear-gradient(90deg, transparent calc(50% - 1px), var(--ink) 0 calc(50% + 1px), transparent 0) center / 100% 0.8rem no-repeat, linear-gradient(rgb(244 237 225 / 0.4) 0 0) center / 100% 2px no-repeat; cursor: pointer; }
+.time__pace input::-webkit-slider-thumb { -webkit-appearance: none; width: 0.9rem; height: 1.5rem; border: 0; border-radius: 0; background: var(--sodium); }
+.time__pace input::-moz-range-thumb { width: 0.9rem; height: 1.5rem; border: 0; border-radius: 0; background: var(--sodium); }
+
+.rail ol { display: flex; justify-content: space-between; margin: 0; padding: 0; list-style: none; }
+.rail li { flex: 1 1 0; }
+.rail a { display: grid; justify-items: center; grid-template-rows: 2.1rem auto; align-items: center; gap: 0.35rem; padding: 0.3rem 0.2rem 0.4rem; text-decoration: none; font: 480 0.88rem/1 var(--display); font-stretch: 84%; color: var(--ink-soft); white-space: nowrap; transition: color 0.2s; }
+.rail a:hover { color: var(--ink); }
+.rail a[aria-current] { color: var(--sodium); }
+.rail a[aria-current] .ball { box-shadow: 0 0 0 3px var(--void), 0 0 0 4.5px var(--sodium); }
+.ball { display: block; width: var(--d); height: var(--d); border-radius: 50%; background: radial-gradient(circle at 34% 30%, var(--c), color-mix(in oklab, var(--c), #05070b 72%) 88%); transition: box-shadow 0.25s; }
+.ball--all { --d: 1.5rem; background: radial-gradient(circle, #ffe2b4 0 12%, transparent 14% 38%, currentColor 40% 44%, transparent 46% 64%, currentColor 66% 70%, transparent 72%); }
+.ball--sun { --d: 2rem; background: #ffdca6; box-shadow: 0 0 16px rgb(255 182 92 / 0.55); }
+.ball--mercury { --d: 0.42rem; --c: #b8aca0; }
+.ball--venus { --d: 0.68rem; --c: #ecd3a1; }
+.ball--earth { --d: 0.7rem; --c: #6fa4e6; }
+.ball--mars { --d: 0.5rem; --c: #d9824f; }
+.ball--ceres { --d: 0.28rem; --c: #a8a39c; }
+.ball--jupiter { --d: 1.55rem; background: radial-gradient(circle at 34% 30%, transparent 30%, rgb(5 7 11 / 0.72) 92%), linear-gradient(172deg, #cfc0ab 22%, #a8764c 27% 36%, #ece0cd 40% 52%, #b98457 56% 64%, #d9cbb5 68%); }
+.ball--saturn { --d: 1.2rem; --c: #ecd09a; position: relative; }
+.ball--saturn::after { content: ''; position: absolute; inset: 0.32rem -0.5rem; border: 2px solid #cdb68c; border-radius: 50%; rotate: -14deg; clip-path: polygon(0 0, 24% 0, 24% 52%, 76% 52%, 76% 0, 100% 0, 100% 100%, 0 100%); }
+.ball--uranus { --d: 0.95rem; --c: #a5dbe0; }
+.ball--neptune { --d: 0.93rem; --c: #8cbbe8; }
+.ball--pluto { --d: 0.34rem; --c: #d8c1a8; }
+.ball--voyager1 { --d: 0.7rem; border-radius: 0; background: linear-gradient(currentColor 0 0) center / 1.5px 100% no-repeat, linear-gradient(currentColor 0 0) center / 100% 1.5px no-repeat; rotate: 45deg; }
+
+/* The credits wait below the fold of a page that does not scroll: open them from the overview. */
+.solar .credits { display: none; }
+
+@media (max-width: 62rem) {
+  .rail ol { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
+  .rail li { flex: 0 0 auto; }
+  .rail a { padding-inline: 0.75rem; min-width: 4rem; }
+}
+@media (max-width: 48rem) {
+  :root { --deck: 11.4rem; }
+  .solar { font-size: 1.02rem; }
+  .js .words { bottom: calc(var(--deck) + 0.6rem); }
+  .time { position: static; grid-template-columns: auto auto 1fr; justify-content: start; justify-items: start; }
+  .time__date input { font-size: 1.05rem; }
+  .time__now { grid-column: 3; justify-self: end; }
+  .time__pace { width: 100%; grid-template-columns: 1fr auto; align-items: center; gap: 0.9rem; }
+  .time__pace input { width: 100%; grid-row: 1; }
+  .time__label { min-width: 9.6rem; font-size: 0.92rem; }
+  .facts { gap: 0.4rem 1.2rem; margin-top: 0.8em; }
+  .facts dd { font-size: 1rem; }
+  .world > * + * { margin-top: 0.5em; }
+}
+@media (max-height: 44rem) and (min-width: 48rem) {
+  .world:not(.world--all) .facts { display: none; }
+  .solar { font-size: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .js .world, .js .world.on { transform: none; transition: opacity 0.3s, visibility 0s; }
+}
+
+/* ---------- without WebGL: a plain page about every world ---------- */
+html.no-gl .solar, html:not(.js) .solar { overflow: auto; }
+html.no-gl .solar .words { position: static; width: auto; padding: 6rem var(--edge) 0; pointer-events: auto; }
+html.no-gl .solar .world { position: static; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
+html.no-gl .solar .deck, html.no-gl .solar .marks, html.no-gl .solar .trip, html.no-gl .solar .veil, html.no-gl .solar .moment, html.no-gl .solar .sound, html.no-gl .solar .world--all .hint { display: none; }
+html.no-gl .solar .credits, html:not(.js) .solar .credits { display: grid; }

@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Near Light: fly through the solar system as it is right now</title>
+    <meta name="description" content="The solar system at its true scale, with every planet and moon where it really is at this moment. Fly to any of them, turn time forwards or back, and land." />
+    <meta name="theme-color" content="#05070b" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2305070b'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23ffd9a0'/%3E%3Cellipse cx='16' cy='16' rx='13' ry='4.4' fill='none' stroke='%23ffd9a0' stroke-width='1.6' transform='rotate(-24 16 16)'/%3E%3C/svg%3E" />
+    <script>
+      document.documentElement.classList.add('js');
+      // The text is already in this file: show it if the code that lifts the cover cannot load.
+      addEventListener('error', (e) => e.target.type === 'module' && document.documentElement.classList.add('no-gl'), true);
+    </script>
+    <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/solar.css" />
+    <script type="module" src="/src/solar-system.ts"></script>
+  </head>
+  <body class="solar">
+    <a class="skip" href="#rail">Skip to the list of worlds</a>
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <div class="marks" aria-hidden="true"></div>
+    <div class="loading" role="status"><span class="loading__bar"></span><span class="loading__text">Finding out where everything is</span></div>
+
+    <header class="top">
+      <a class="top__back" href="./">Old Light</a>
+      <button class="sound" type="button" aria-label="Sound" aria-pressed="false"><span class="sound__bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="sound__text">Sound is off</span></button>
+    </header>
+
+    <main class="words">
+      <section class="world world--all" id="all">
+        <h1>Near Light</h1>
+        <p class="lead">The solar system at its true scale, with every world where it is right now.</p>
+        <p>Pick one to fly there. Every speck between Mars and Jupiter is a real asteroid on its real orbit.</p>
+        <p class="hint">Drag to look around. Scroll to move closer.</p>
+      </section>
+      <article class="world" id="sun">
+        <h2>The Sun</h2>
+        <p class="lead">Everything else here adds up to less than 0.2 percent.</p>
+        <p>The Sun holds the rest of the solar system’s mass. Every second it turns four million tonnes of itself into light.</p>
+        <dl class="facts"><div><dt>Width</dt><dd>109 Earths</dd></div><div><dt>Surface</dt><dd>5,500 °C</dd></div><div><dt>One turn</dt><dd>25 days</dd></div></dl>
+        <p class="far" data-far="sun"></p>
+      </article>
+      <article class="world" id="mercury">
+        <h2>Mercury</h2>
+        <p class="lead">One day here lasts two years.</p>
+        <p>Mercury turns so slowly that sunrise to sunrise takes 176 Earth days, two full laps of the Sun. Noon reaches 430 °C. Before dawn it is −180 °C.</p>
+        <dl class="facts"><div><dt>Year</dt><dd>88 days</dd></div><div><dt>Gravity</dt><dd>0.38 g</dd></div><div><dt>Width</dt><dd>0.38 Earths</dd></div></dl>
+        <p class="far" data-far="mercury"></p>
+      </article>
+      <article class="world" id="venus">
+        <h2>Venus</h2>
+        <p class="lead">The hottest planet, turning backwards.</p>
+        <p>Under these clouds of sulphuric acid the ground is at 465 °C, hot enough to melt lead. The air presses as hard as the sea does 900 metres down.</p>
+        <p><button class="veil" type="button" aria-pressed="false" data-off="Lift the clouds" data-on="Bring back the clouds">Lift the clouds</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>117 Earth days</dd></div><div><dt>Year</dt><dd>225 days</dd></div><div><dt>Gravity</dt><dd>0.9 g</dd></div></dl>
+        <p class="far" data-far="venus"></p>
+      </article>
+      <article class="world" id="earth">
+        <h2>Earth</h2>
+        <p class="lead">You are here.</p>
+        <p>Day and night are where they really are at this moment. The lights belong to more than eight billion people.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2027-08-02T08:20Z" data-pace="2" data-phase="22">Watch the total eclipse of 2 August 2027</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>24 hours</dd></div><div><dt>Year</dt><dd>365 days</dd></div><div><dt>Gravity</dt><dd>1 g</dd></div></dl>
+        <p class="far" data-far="earth"></p>
+        <ul class="family" aria-label="Earth and its moons"><li><a href="#earth" aria-current="true">Earth</a></li><li><a href="#moon">The Moon</a></li></ul>
+      </article>
+      <article class="world" id="moon">
+        <h2>The Moon</h2>
+        <p class="lead">The only other world with footprints.</p>
+        <p>Twelve people walked here between 1969 and 1972. There is no wind to disturb their tracks, so they are still there.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2028-12-31T15:00Z" data-pace="2" data-phase="12">Watch it turn red in the eclipse of 31 December 2028</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>29.5 Earth days</dd></div><div><dt>Gravity</dt><dd>0.17 g</dd></div><div><dt>Width</dt><dd>0.27 Earths</dd></div></dl>
+        <p class="far" data-far="moon"></p>
+        <ul class="family" aria-label="Earth and its moons"><li><a href="#earth">Earth</a></li><li><a href="#moon" aria-current="true">The Moon</a></li></ul>
+      </article>
+      <article class="world" id="mars">
+        <h2>Mars</h2>
+        <p class="lead">A small planet with giant scenery.</p>
+        <p>Olympus Mons stands two and a half times as high as Everest. Valles Marineris, the scar along the equator, would stretch from New York to Los Angeles.</p>
+        <dl class="facts"><div><dt>Day</dt><dd>24 h 40 min</dd></div><div><dt>Year</dt><dd>687 days</dd></div><div><dt>Gravity</dt><dd>0.38 g</dd></div></dl>
+        <p class="far" data-far="mars"></p>
+        <ul class="family" aria-label="Mars and its moons"><li><a href="#mars" aria-current="true">Mars</a></li><li><a href="#phobos">Phobos</a></li><li><a href="#deimos">Deimos</a></li></ul>
+      </article>
+      <article class="world" id="phobos">
+        <h2>Phobos</h2>
+        <p class="lead">It is falling.</p>
+        <p>Phobos drops almost two metres closer to Mars every century. In about 50 million years it will hit the planet or break up into a ring.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>7 h 39 min</dd></div><div><dt>Width</dt><dd>22 km</dd></div><div><dt>Gravity</dt><dd>0.0006 g</dd></div></dl>
+        <p class="far" data-far="phobos"></p>
+        <ul class="family" aria-label="Mars and its moons"><li><a href="#mars">Mars</a></li><li><a href="#phobos" aria-current="true">Phobos</a></li><li><a href="#deimos">Deimos</a></li></ul>
+      </article>
+      <article class="world" id="deimos">
+        <h2>Deimos</h2>
+        <p class="lead">Run fast enough and you would never come down.</p>
+        <p>Twenty kilometres an hour is all it takes to leave Deimos for good.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>30 hours</dd></div><div><dt>Width</dt><dd>12 km</dd></div><div><dt>Gravity</dt><dd>0.0003 g</dd></div></dl>
+        <p class="far" data-far="deimos"></p>
+        <ul class="family" aria-label="Mars and its moons"><li><a href="#mars">Mars</a></li><li><a href="#phobos">Phobos</a></li><li><a href="#deimos" aria-current="true">Deimos</a></li></ul>
+      </article>
+      <article class="world" id="ceres">
+        <h2>Ceres</h2>
+        <p class="lead">The largest thing in the asteroid belt.</p>
+        <p>Its bright spots are salt, left by brine that seeped up from below. The Dawn spacecraft ran out of fuel here in 2018 and still circles it.</p>
+        <dl class="facts"><div><dt>Day</dt><dd>9 h 4 min</dd></div><div><dt>Year</dt><dd>4.6 years</dd></div><div><dt>Width</dt><dd>940 km</dd></div></dl>
+        <p class="far" data-far="ceres"></p>
+      </article>
+      <article class="world" id="jupiter">
+        <h2>Jupiter</h2>
+        <p class="lead">Heavier than all the other planets put together, two and a half times over.</p>
+        <p>The Great Red Spot is a storm wider than the Earth. People have watched it since at least 1831, and it is shrinking.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2015-01-24T05:40Z" data-pace="2" data-phase="18">See three moons cast shadows at once, 24 January 2015</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>9 h 56 min</dd></div><div><dt>Year</dt><dd>11.9 years</dd></div><div><dt>Gravity</dt><dd>2.5 g</dd></div></dl>
+        <p class="far" data-far="jupiter"></p>
+        <ul class="family" aria-label="Jupiter and its moons"><li><a href="#jupiter" aria-current="true">Jupiter</a></li><li><a href="#io">Io</a></li><li><a href="#europa">Europa</a></li><li><a href="#ganymede">Ganymede</a></li><li><a href="#callisto">Callisto</a></li></ul>
+      </article>
+      <article class="world" id="io">
+        <h2>Io</h2>
+        <p class="lead">The most volcanic place we know.</p>
+        <p>Jupiter and its other moons knead Io until the rock inside melts. Hundreds of volcanoes repaint it so quickly that not one impact crater is left.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>42 hours</dd></div><div><dt>Volcanoes</dt><dd>over 400</dd></div><div><dt>Gravity</dt><dd>0.18 g</dd></div></dl>
+        <p class="far" data-far="io"></p>
+        <ul class="family" aria-label="Jupiter and its moons"><li><a href="#jupiter">Jupiter</a></li><li><a href="#io" aria-current="true">Io</a></li><li><a href="#europa">Europa</a></li><li><a href="#ganymede">Ganymede</a></li><li><a href="#callisto">Callisto</a></li></ul>
+      </article>
+      <article class="world" id="europa">
+        <h2>Europa</h2>
+        <p class="lead">An ocean under the ice, larger than all of ours.</p>
+        <p>The rust-coloured lines are cracks in the frozen shell. NASA’s Europa Clipper is on its way and arrives in 2030.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>3.6 days</dd></div><div><dt>Surface</dt><dd>−160 °C</dd></div><div><dt>Gravity</dt><dd>0.13 g</dd></div></dl>
+        <p class="far" data-far="europa"></p>
+        <ul class="family" aria-label="Jupiter and its moons"><li><a href="#jupiter">Jupiter</a></li><li><a href="#io">Io</a></li><li><a href="#europa" aria-current="true">Europa</a></li><li><a href="#ganymede">Ganymede</a></li><li><a href="#callisto">Callisto</a></li></ul>
+      </article>
+      <article class="world" id="ganymede">
+        <h2>Ganymede</h2>
+        <p class="lead">A moon bigger than Mercury.</p>
+        <p>It is the only moon with a magnetic field of its own, and it has auroras to show for it. ESA’s Juice spacecraft goes into orbit here in 2034.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>7.2 days</dd></div><div><dt>Width</dt><dd>0.41 Earths</dd></div><div><dt>Gravity</dt><dd>0.15 g</dd></div></dl>
+        <p class="far" data-far="ganymede"></p>
+        <ul class="family" aria-label="Jupiter and its moons"><li><a href="#jupiter">Jupiter</a></li><li><a href="#io">Io</a></li><li><a href="#europa">Europa</a></li><li><a href="#ganymede" aria-current="true">Ganymede</a></li><li><a href="#callisto">Callisto</a></li></ul>
+      </article>
+      <article class="world" id="callisto">
+        <h2>Callisto</h2>
+        <p class="lead">Four billion years of craters.</p>
+        <p>Nothing has smoothed this ground since the solar system was young. New craters can only land on top of old ones.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>16.7 days</dd></div><div><dt>Width</dt><dd>0.38 Earths</dd></div><div><dt>Gravity</dt><dd>0.13 g</dd></div></dl>
+        <p class="far" data-far="callisto"></p>
+        <ul class="family" aria-label="Jupiter and its moons"><li><a href="#jupiter">Jupiter</a></li><li><a href="#io">Io</a></li><li><a href="#europa">Europa</a></li><li><a href="#ganymede">Ganymede</a></li><li><a href="#callisto" aria-current="true">Callisto</a></li></ul>
+      </article>
+      <article class="world" id="saturn">
+        <h2>Saturn</h2>
+        <p class="lead">The rings are about ten metres thick.</p>
+        <p>That is over a width of 270,000 kilometres. A paper model in the same proportions would be nearly three kilometres wide.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2013-07-19T21:27Z" data-pace="0" data-phase="171" data-from="7">Look back from its shadow, 19 July 2013</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>10 h 33 min</dd></div><div><dt>Year</dt><dd>29.4 years</dd></div><div><dt>Known moons</dt><dd>at least 274</dd></div></dl>
+        <p class="far" data-far="saturn"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn" aria-current="true">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="mimas">
+        <h2>Mimas</h2>
+        <p class="lead">It only just survived this.</p>
+        <p>Herschel crater is a third as wide as the whole moon. In 2024 a wobble in its orbit gave away a young ocean hidden under the ice.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>22.6 hours</dd></div><div><dt>Width</dt><dd>396 km</dd></div><div><dt>Gravity</dt><dd>0.006 g</dd></div></dl>
+        <p class="far" data-far="mimas"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas" aria-current="true">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="enceladus">
+        <h2>Enceladus</h2>
+        <p class="lead">It leaks its ocean into space.</p>
+        <p>Cracks at the south pole throw out sea water as vapour and ice. Cassini flew through the spray and found salt, phosphorus and the ingredients of life.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>33 hours</dd></div><div><dt>Width</dt><dd>504 km</dd></div><div><dt>Surface</dt><dd>−200 °C</dd></div></dl>
+        <p class="far" data-far="enceladus"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus" aria-current="true">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="tethys">
+        <h2>Tethys</h2>
+        <p class="lead">Almost pure ice.</p>
+        <p>It is so light that it would float in water. One crater, Odysseus, takes up two fifths of its width.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>45 hours</dd></div><div><dt>Width</dt><dd>1,060 km</dd></div><div><dt>Gravity</dt><dd>0.015 g</dd></div></dl>
+        <p class="far" data-far="tethys"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys" aria-current="true">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="dione">
+        <h2>Dione</h2>
+        <p class="lead">Those bright wisps are cliffs.</p>
+        <p>From Voyager they looked like frost. When Cassini flew close, they turned out to be walls of clean ice, hundreds of metres high.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>2.7 days</dd></div><div><dt>Width</dt><dd>1,120 km</dd></div><div><dt>Gravity</dt><dd>0.024 g</dd></div></dl>
+        <p class="far" data-far="dione"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione" aria-current="true">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="rhea">
+        <h2>Rhea</h2>
+        <p class="lead">Three parts ice to one part rock.</p>
+        <p>Saturn’s second largest moon is probably frozen all the way through, and has hardly changed in billions of years.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>4.5 days</dd></div><div><dt>Width</dt><dd>1,530 km</dd></div><div><dt>Gravity</dt><dd>0.027 g</dd></div></dl>
+        <p class="far" data-far="rhea"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea" aria-current="true">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="titan">
+        <h2>Titan</h2>
+        <p class="lead">Rain, rivers and seas, but not of water.</p>
+        <p>On Titan it rains liquid methane at −180 °C. The haze hides everything from ordinary cameras. NASA’s Dragonfly, a nuclear-powered drone, sets off in 2028 to fly here.</p>
+        <p><button class="veil" type="button" aria-pressed="false" data-off="Lift the haze" data-on="Bring back the haze">Lift the haze</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>15.9 days</dd></div><div><dt>Air pressure</dt><dd>1.5 Earths</dd></div><div><dt>Gravity</dt><dd>0.14 g</dd></div></dl>
+        <p class="far" data-far="titan"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan" aria-current="true">Titan</a></li><li><a href="#iapetus">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="iapetus">
+        <h2>Iapetus</h2>
+        <p class="lead">One side like coal, the other like snow.</p>
+        <p>The dark face sweeps up dust from a distant moon as Iapetus moves along. A ridge up to 20 kilometres high follows the equator, and nobody is sure why.</p>
+        <dl class="facts"><div><dt>One lap</dt><dd>79 days</dd></div><div><dt>Width</dt><dd>1,470 km</dd></div><div><dt>Gravity</dt><dd>0.023 g</dd></div></dl>
+        <p class="far" data-far="iapetus"></p>
+        <ul class="family" aria-label="Saturn and its moons"><li><a href="#saturn">Saturn</a></li><li><a href="#mimas">Mimas</a></li><li><a href="#enceladus">Enceladus</a></li><li><a href="#tethys">Tethys</a></li><li><a href="#dione">Dione</a></li><li><a href="#rhea">Rhea</a></li><li><a href="#titan">Titan</a></li><li><a href="#iapetus" aria-current="true">Iapetus</a></li></ul>
+      </article>
+      <article class="world" id="uranus">
+        <h2>Uranus</h2>
+        <p class="lead">It rolls around the Sun on its side.</p>
+        <p>Something knocked it over long ago. Each pole gets 42 years of daylight, followed by 42 years of night.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>17 h 14 min</dd></div><div><dt>Year</dt><dd>84 years</dd></div><div><dt>Cloud tops</dt><dd>−200 °C</dd></div></dl>
+        <p class="far" data-far="uranus"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus" aria-current="true">Uranus</a></li><li><a href="#miranda">Miranda</a></li><li><a href="#ariel">Ariel</a></li><li><a href="#umbriel">Umbriel</a></li><li><a href="#titania">Titania</a></li><li><a href="#oberon">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="miranda">
+        <h2>Miranda</h2>
+        <p class="lead">The highest cliff we know of.</p>
+        <p>Verona Rupes drops about 20 kilometres. If you fell from the top, it would take more than ten minutes to reach the bottom. The grid marks the half nobody has seen.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>34 hours</dd></div><div><dt>Width</dt><dd>472 km</dd></div><div><dt>Gravity</dt><dd>0.008 g</dd></div></dl>
+        <p class="far" data-far="miranda"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus">Uranus</a></li><li><a href="#miranda" aria-current="true">Miranda</a></li><li><a href="#ariel">Ariel</a></li><li><a href="#umbriel">Umbriel</a></li><li><a href="#titania">Titania</a></li><li><a href="#oberon">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="ariel">
+        <h2>Ariel</h2>
+        <p class="lead">Valleys with smooth floors.</p>
+        <p>Something soft once flowed along them, probably slushy ice. Voyager 2 saw this in January 1986. Nothing has been back since, and the grid marks what it missed.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>2.5 days</dd></div><div><dt>Width</dt><dd>1,160 km</dd></div><div><dt>Gravity</dt><dd>0.025 g</dd></div></dl>
+        <p class="far" data-far="ariel"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus">Uranus</a></li><li><a href="#miranda">Miranda</a></li><li><a href="#ariel" aria-current="true">Ariel</a></li><li><a href="#umbriel">Umbriel</a></li><li><a href="#titania">Titania</a></li><li><a href="#oberon">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="umbriel">
+        <h2>Umbriel</h2>
+        <p class="lead">Darker than its neighbours, and nobody knows why.</p>
+        <p>The only bright mark is a pale ring near the equator, on the floor of a crater called Wunda. The grid marks ground no camera has seen.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>4.1 days</dd></div><div><dt>Width</dt><dd>1,170 km</dd></div><div><dt>Gravity</dt><dd>0.02 g</dd></div></dl>
+        <p class="far" data-far="umbriel"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus">Uranus</a></li><li><a href="#miranda">Miranda</a></li><li><a href="#ariel">Ariel</a></li><li><a href="#umbriel" aria-current="true">Umbriel</a></li><li><a href="#titania">Titania</a></li><li><a href="#oberon">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="titania">
+        <h2>Titania</h2>
+        <p class="lead">A canyon almost as long as the moon is wide.</p>
+        <p>Messina Chasmata runs for about 1,500 kilometres. It may have split open when the water inside froze and swelled. The grid marks the unseen north.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>8.7 days</dd></div><div><dt>Width</dt><dd>1,580 km</dd></div><div><dt>Gravity</dt><dd>0.037 g</dd></div></dl>
+        <p class="far" data-far="titania"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus">Uranus</a></li><li><a href="#miranda">Miranda</a></li><li><a href="#ariel">Ariel</a></li><li><a href="#umbriel">Umbriel</a></li><li><a href="#titania" aria-current="true">Titania</a></li><li><a href="#oberon">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="oberon">
+        <h2>Oberon</h2>
+        <p class="lead">A mountain nobody has seen properly.</p>
+        <p>One peak about 11 kilometres high showed up on the edge of a single Voyager 2 picture. That picture is still the best we have.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1986-01-24T17:59Z" data-pace="0" data-phase="24">Go to 24 January 1986, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>13.5 days</dd></div><div><dt>Width</dt><dd>1,520 km</dd></div><div><dt>Gravity</dt><dd>0.036 g</dd></div></dl>
+        <p class="far" data-far="oberon"></p>
+        <ul class="family" aria-label="Uranus and its moons"><li><a href="#uranus">Uranus</a></li><li><a href="#miranda">Miranda</a></li><li><a href="#ariel">Ariel</a></li><li><a href="#umbriel">Umbriel</a></li><li><a href="#titania">Titania</a></li><li><a href="#oberon" aria-current="true">Oberon</a></li></ul>
+      </article>
+      <article class="world" id="neptune">
+        <h2>Neptune</h2>
+        <p class="lead">Found with a pencil.</p>
+        <p>In 1846 Urbain Le Verrier worked out where an unseen planet had to be. Astronomers in Berlin found it there the first night they looked. Its real colour is this pale: the deep blue in old pictures was added.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1989-08-25T09:10Z" data-pace="0" data-phase="40">Go to 25 August 1989, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>16 hours</dd></div><div><dt>Year</dt><dd>165 years</dd></div><div><dt>Winds</dt><dd>2,000 km/h</dd></div></dl>
+        <p class="far" data-far="neptune"></p>
+        <ul class="family" aria-label="Neptune and its moons"><li><a href="#neptune" aria-current="true">Neptune</a></li><li><a href="#triton">Triton</a></li></ul>
+      </article>
+      <article class="world" id="triton">
+        <h2>Triton</h2>
+        <p class="lead">It goes round the wrong way.</p>
+        <p>Triton was probably a world of its own until Neptune caught it. Geysers on its ice throw nitrogen eight kilometres up. Voyager 2 saw this much in 1989.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="1989-08-25T09:10Z" data-pace="0" data-phase="40">Go to 25 August 1989, when Voyager 2 flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>5.9 days</dd></div><div><dt>Surface</dt><dd>−235 °C</dd></div><div><dt>Gravity</dt><dd>0.08 g</dd></div></dl>
+        <p class="far" data-far="triton"></p>
+        <ul class="family" aria-label="Neptune and its moons"><li><a href="#neptune">Neptune</a></li><li><a href="#triton" aria-current="true">Triton</a></li></ul>
+      </article>
+      <article class="world" id="pluto">
+        <h2>Pluto</h2>
+        <p class="lead">Its heart is a glacier.</p>
+        <p>The bright plain is nitrogen ice, a thousand kilometres wide and slowly churning. New Horizons had one look in July 2015. The south was in the dark, so it is still blank.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2015-07-14T11:49Z" data-pace="0" data-phase="30">Go to 14 July 2015, when New Horizons flew past</button></p>
+        <dl class="facts"><div><dt>Day</dt><dd>6.4 Earth days</dd></div><div><dt>Year</dt><dd>248 years</dd></div><div><dt>Surface</dt><dd>−230 °C</dd></div></dl>
+        <p class="far" data-far="pluto"></p>
+        <ul class="family" aria-label="Pluto and its moons"><li><a href="#pluto" aria-current="true">Pluto</a></li><li><a href="#charon">Charon</a></li></ul>
+      </article>
+      <article class="world" id="charon">
+        <h2>Charon</h2>
+        <p class="lead">Pluto and Charon never look away.</p>
+        <p>Each always shows the other the same face. Charon is half as wide as Pluto, so the two circle a point in the empty space between them.</p>
+        <p><button class="moment" type="button" aria-pressed="false" data-when="2015-07-14T11:49Z" data-pace="0" data-phase="30">Go to 14 July 2015, when New Horizons flew past</button></p>
+        <dl class="facts"><div><dt>One lap</dt><dd>6.4 days</dd></div><div><dt>Width</dt><dd>1,210 km</dd></div><div><dt>Gravity</dt><dd>0.03 g</dd></div></dl>
+        <p class="far" data-far="charon"></p>
+        <ul class="family" aria-label="Pluto and its moons"><li><a href="#pluto">Pluto</a></li><li><a href="#charon" aria-current="true">Charon</a></li></ul>
+      </article>
+      <article class="world" id="voyager1">
+        <h2>Voyager 1</h2>
+        <p class="lead">The farthest thing people have ever made.</p>
+        <p>It left in 1977 and is still talking to us. From here the Sun is only the brightest star, and the bowl of the antenna points at it because home is beside it.</p>
+        <dl class="facts"><div><dt>Speed</dt><dd>61,000 km/h</dd></div><div><dt>Mass</dt><dd>720 kg</dd></div><div><dt>Power</dt><dd>about 200 W</dd></div></dl>
+        <p class="far" data-far="voyager1"></p>
+      </article>
+      <div class="trip"><p aria-live="polite"></p><p class="trip__speed" aria-hidden="true"></p></div>
+    </main>
+
+    <div class="deck" hidden>
+      <div class="time">
+        <label class="time__date"><span class="sr">Date shown</span><input type="date" min="1800-01-01" max="2049-12-31" /></label>
+        <span class="time__hour"></span>
+        <button class="time__now" type="button" hidden>Back to now</button>
+        <label class="time__pace"><span class="time__label">Real time</span><input type="range" min="-8" max="8" step="1" value="0" aria-label="Speed of time" /></label>
+      </div>
+      <nav class="rail" id="rail" aria-label="Worlds"><ol><li><a href="#all" data-id="all"><i class="ball ball--all"></i><span>All of it</span></a></li><li><a href="#sun" data-id="sun"><i class="ball ball--sun"></i><span>Sun</span></a></li><li><a href="#mercury" data-id="mercury"><i class="ball ball--mercury"></i><span>Mercury</span></a></li><li><a href="#venus" data-id="venus"><i class="ball ball--venus"></i><span>Venus</span></a></li><li><a href="#earth" data-id="earth"><i class="ball ball--earth"></i><span>Earth</span></a></li><li><a href="#mars" data-id="mars"><i class="ball ball--mars"></i><span>Mars</span></a></li><li><a href="#ceres" data-id="ceres"><i class="ball ball--ceres"></i><span>Ceres</span></a></li><li><a href="#jupiter" data-id="jupiter"><i class="ball ball--jupiter"></i><span>Jupiter</span></a></li><li><a href="#saturn" data-id="saturn"><i class="ball ball--saturn"></i><span>Saturn</span></a></li><li><a href="#uranus" data-id="uranus"><i class="ball ball--uranus"></i><span>Uranus</span></a></li><li><a href="#neptune" data-id="neptune"><i class="ball ball--neptune"></i><span>Neptune</span></a></li><li><a href="#pluto" data-id="pluto"><i class="ball ball--pluto"></i><span>Pluto</span></a></li><li><a href="#voyager1" data-id="voyager1"><i class="ball ball--voyager1"></i><span>Voyager 1</span></a></li></ol></nav>
+    </div>
+
+    <footer class="credits">
+      <h2>What is real here</h2>
+      <p>Sizes, distances and positions are true for the moment shown. Planets follow JPL’s orbital elements, good from 1800 to 2050. The moons are fitted to JPL’s ephemerides and land within about two degrees of them. The 54,851 asteroids are the brightest in JPL’s catalogue, each on its own orbit.</p>
+      <p>The maps are mosaics of spacecraft pictures, some with colour added by their makers. Where nobody has taken a picture, you see a grid. The poles of Ceres, fine grain up close and the drift of Jupiter’s clouds are invented. Relief comes from laser altimetry on Mars and the Moon, and is estimated from brightness elsewhere.</p>
+      <p>Sources: <a href="https://ssd.jpl.nasa.gov/">NASA/JPL Solar System Dynamics</a>, <a href="https://sos.noaa.gov/catalog/datasets/">NOAA Science On a Sphere</a>, <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (CC BY 4.0, adapted), <a href="https://pds-geosciences.wustl.edu/missions/mgs/mola.html">MOLA</a>, <a href="https://svs.gsfc.nasa.gov/4720">NASA CGI Moon Kit</a>, <a href="https://svs.gsfc.nasa.gov/4851">NASA SVS Deep Star Maps</a>, <a href="https://github.com/astronexus/HYG-Database">HYG Database</a> (CC BY-SA 4.0).</p>
+    </footer>
+    <noscript><style>.loading{display:none}</style></noscript>
+  </body>
+</html>
