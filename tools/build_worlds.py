@@ -30,9 +30,10 @@ SOURCES = {  # local name: address
 
 
 def load(name, width, roll=False, mode="RGB"):
+    """`roll` is for maps centred elsewhere: True for longitude 180, or the longitude in their middle."""
     im = Image.open(SRC / name).convert(mode).resize((width, width // 2), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32) / 255
-    return np.roll(a, width // 2, 1) if roll else a
+    return np.roll(a, round(width * (180 if roll is True else roll) / 360), 1) if roll else a
 
 
 def save(name, a, q=82, small=True):
@@ -77,7 +78,7 @@ def normals(h, radius_m, strength):
 
 
 def mercury():
-    save("mercury", tint(load("sss_mercury.jpg", 4096, True), [1.0, 0.955, 0.9], 0.6), 80)
+    save("mercury", tint(load("sss_mercury.jpg", 4096), [1.0, 0.955, 0.9], 0.6), 80)
 
 def venus():
     save("venus", load("venus_sos.jpg", 4096), 76)
@@ -125,7 +126,7 @@ def neptune():
     save("neptune", load("neptune_sos.jpg", 2048, mode="L"), 84, False)
 
 def triton():
-    a = load("triton.jpg", 4096)
+    a = load("triton.jpg", 4096, True)
     save("triton", unseen(a, [86, 86, 96], 7, "top", 10), 82)
 
 # Southern edge of what New Horizons saw, traced on the map: x of 2048, y of 2048. Below it was polar night, and the source is filled in by guesswork.
@@ -148,8 +149,8 @@ def charon():
 def simple(name, src, width, roll, colour=(1, 1, 1), sat=1.0, gain=1.0, q=82):
     save(name, tint(load(src, width, roll), colour, sat, gain), q)
 
-def voyager(name, src, flat, tol, colour=(1, 1, 1), grow=5):
-    save(name, unseen(load(src, 2048), flat, tol, "top", grow) * np.float32([*colour, 1]), 84)
+def voyager(name, src, flat, tol, colour=(1, 1, 1), grow=5, roll=False):
+    save(name, unseen(load(src, 2048, roll), flat, tol, "top", grow) * np.float32([*colour, 1]), 84)
 
 
 JOBS = {
@@ -161,8 +162,8 @@ JOBS = {
     "mimas": (simple, "mimas.jpg", 2048, False, (1.0, 0.99, 0.97)), "enceladus": (simple, "enceladus.jpg", 4096, False, (0.98, 1.0, 1.02), 1.0, 1.05),
     "tethys": (simple, "tethys.jpg", 2048, False, (1, 1, 1), 0.6), "dione": (simple, "dione.jpg", 2048, False, (1.0, 0.99, 0.97)),
     "rhea": (simple, "rhea.jpg", 2048, False, (1, 1, 0.99), 0.7), "titan": (simple, "titan_col.png", 2048, False), "iapetus": (simple, "iapetus.jpg", 4096, False),
-    "miranda": (voyager, "miranda.jpg", [98, 82, 82], 6), "ariel": (voyager, "ariel.jpg", [0, 0, 0], 12, (1.0, 0.97, 0.95)),
-    "umbriel": (voyager, "umbriel.jpg", [0, 0, 0], 14, (0.98, 0.97, 1.0)), "titania": (voyager, "titania.jpg", [0, 0, 0], 26), "oberon": (voyager, "oberon.jpg", [0, 0, 0], 16, (1.0, 0.95, 0.92)),
+    "miranda": (voyager, "miranda.jpg", [98, 82, 82], 6), "ariel": (voyager, "ariel.jpg", [0, 0, 0], 12, (1.0, 0.97, 0.95), 5, 180),
+    "umbriel": (voyager, "umbriel.jpg", [0, 0, 0], 14, (0.98, 0.97, 1.0), 5, 270), "titania": (voyager, "titania.jpg", [0, 0, 0], 26), "oberon": (voyager, "oberon.jpg", [0, 0, 0], 16, (1.0, 0.95, 0.92)),
 }
 
 
