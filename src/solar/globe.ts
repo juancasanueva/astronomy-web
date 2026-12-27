@@ -131,7 +131,7 @@ void main(){
     vec2 a = abs(fract(deg/15. + .5) - .5)*15.;
     float pole = smoothstep(80., 74., abs(deg.y));
     float line = max((1. - smoothstep(.0, 1.3, a.x/w.x))*pole, 1. - smoothstep(0., 1.3, a.y/w.y));
-    lit = mix(vec3(.010, .012, .016) + vec3(.17, .16, .14)*line*(.35 + .65*mu) + .035*pow(1. - mu, 3.), lit, m.a);
+    lit = mix(vec3(.010, .012, .016) + vec3(.17, .16, .14)*line*(.35 + .65*mu)*(.16 + .84*smoothstep(-.12, .3, sun)) + .035*pow(1. - mu, 3.), lit, m.a);
   #endif
   c = lit;
 #endif
@@ -219,7 +219,7 @@ void main(){
 }`;
 
 const SHELL = /* glsl */ `
-uniform float uForward, uGain, uLit; varying vec3 vP;
+uniform float uForward, uGain, uLit, uHalo; varying vec3 vP;
 ${LIGHT} ${AIR}
 float hg(float c, float g){ return .0795775*(1. - g*g)/pow(1. + g*g - 2.*g*c, 1.5); }
 void main(){
@@ -243,6 +243,12 @@ void main(){
     sum += through*((uRay*den.x*(.0596831*(1. + c*c)) + uMie*den.y*hg(c, uForward))*light + (uRay*den.x + uMie*den.y)*.035*soft);
   }
   vec3 left = exp(-(uRay*od.x + uMieLoss*od.y));
+  if (uHalo > 0. && b < 0.) {
+    // every sunset around the edge at once: sunlight bent through the air towards the eye
+    float miss = sqrt(max(q - b*b, 0.)) - 1., thin = max(uAir.x*1.6, fwidth(miss)*.8);
+    float turn = acos(clamp(c, -1., 1.))/asin(1./sqrt(q));
+    sum += uHalo*exp(-pow(miss/thin, 2.))*mix(vec3(1., .30, .09), vec3(1., .72, .46), clamp(miss/thin + .5, 0., 1.))*(.25 + 2.4*exp(-pow(turn/.75, 2.)));
+  }
   gl_FragColor = vec4(sum*uGain*5.4*uLit, 1. - dot(left, vec3(.3, .5, .2)));
 }`;
 
@@ -276,7 +282,7 @@ export class Globe {
       uSlot: { value: new Vector4(0.1, 10, 0, 1) }, uSun: { value: new Vector3(1, 0, 0) }, uEye: { value: new Vector3(0, 0, 5) }, uSunSize: { value: 0.005 },
       uShade: { value: Array.from({ length: 4 }, () => new Vector4()) }, uLit: { value: 1 }, uTime: { value: 0 }, uFlow: { value: 0 }, uFlowing: { value: 1 }, uVeil: { value: 1 },
       uMap: { value: null }, uSmall: { value: null }, uExtra: { value: null }, uNormal: { value: null }, uNoise: { value: null }, uReady: { value: 0 },
-      uGain: { value: look.gain ?? 1.5 }, uBump: { value: look.bump ?? 0 }, uTint: { value: new Vector3(...(look.tint ?? [1, 1, 1])) }, uVivid: { value: look.vivid ?? 1 }, uGloom: { value: 0 }, uTexel: { value: { x: 1 / 512, y: 1 / 256 } },
+      uGain: { value: look.gain ?? 1.5 }, uBump: { value: look.bump ?? 0 }, uTint: { value: new Vector3(...(look.tint ?? [1, 1, 1])) }, uVivid: { value: look.vivid ?? 1 }, uGloom: { value: 0 }, uHalo: { value: 0 }, uTexel: { value: { x: 1 / 512, y: 1 / 256 } },
       uShine: { value: new Vector3() }, uShineDir: { value: UP.clone() },
       uRay: { value: new Vector3(...(air?.ray ?? [0, 0, 0])) }, uMie: { value: new Vector3(...(air?.mie ?? [0, 0, 0])) }, uMieLoss: { value: new Vector3(...(air?.loss ?? air?.mie ?? [0, 0, 0])) },
       uAir: { value: new Vector4(air?.heights[0] ?? 0.01, air?.heights[1] ?? 0.01, air?.heights[2] ?? 1.01, 0) }, uForward: { value: air?.forward ?? 0 },

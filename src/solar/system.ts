@@ -1,13 +1,17 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, Quaternion, Scene, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, type PerspectiveCamera, Points, Quaternion, Scene, ShaderMaterial, type Texture, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { AU_KM } from '../core/ephemeris';
 import { Sky } from '../core/sky';
 import { ease, type Frame, mix, type Stage } from '../core/stage';
 import { Clock } from './clock';
 import { Craft } from './craft';
 import { Globe } from './globe';
+import { EYE, Ground, GROUND_DEPTH } from './ground';
 import { Motion } from './motion';
 import { OVERVIEW, Rig } from './rig';
 import { ringMesh, saturnRings, uranusRings } from './rings';
+import { companionOf, pickSite, type Site } from './site';
+import { SOILS } from './soils';
+import { Stand } from './stand';
 import { Star } from './star';
 import { Swarm } from './swarm';
 import { Track } from './tracks';
@@ -40,6 +44,9 @@ export class SolarSystem implements Stage {
   private readonly star = new Star();
   private readonly swarm = new Swarm();
   private readonly craft = new Craft();
+  private readonly ground = new Ground();
+  /** Set while the visitor stands on a world. */
+  stand?: Stand;
   private readonly globes = new Map<WorldId, Globe>();
   private readonly tracks: Track[] = [];
   private readonly glints: Points;
@@ -70,7 +77,7 @@ export class SolarSystem implements Stage {
       this.scene.add(t.line);
     }
     this.glints = this.makeGlints();
-    this.scene.add(this.sky, this.star.group, this.star.glare, this.glints, this.craft.group, this.craft.lights);
+    this.scene.add(this.sky, this.star.group, this.star.glare, this.glints, this.craft.group, this.craft.lights, this.ground.group, this.ground.lights);
   }
 
   /** Worlds too far away to show a disc are points of light, as they are in our own sky. */
@@ -110,11 +117,61 @@ export class SolarSystem implements Stage {
 
   globe = (id: WorldId) => this.globes.get(id);
 
+  /** Chooses a spot on a world, dives towards it and shapes its ground meanwhile. */
+  descend(id: WorldId, instant = false): { site: Site; ready: Promise<void> } {
+    const site = pickSite(this.motion, id);
+    const up = site.place.clone().applyQuaternion(this.motion.orientation(id));
+    if (!instant) this.rig.go(id, WORLDS[id].radius * 1.045, false, up);
+    // a different spot of ground every day, the same all day long
+    const seed = IDS.indexOf(id) * 97 + (Math.floor(this.clock.days) % 89);
+    const ready = Promise.resolve(this.globes.get(id)!.glimpse()).then(() => this.ground.build(id, seed, site.yaw, site.fov, this.toneAt(id, site.place)));
+    return { site, ready };
+  }
+
+  touchDown(id: WorldId, site: Site) {
+    this.stand = new Stand(id, site, EYE, innerWidth < innerHeight);
+    this.ground.show(true);
+  }
+
+  takeOff() {
+    if (!this.stand) return;
+    const { id } = this.stand;
+    const up = this.stand.axes.up.clone();
+    this.stand = undefined;
+    for (const g of this.globes.values()) g.uniforms.uHalo!.value = 0;
+    this.ground.show(false);
+    this.rig.go(id, WORLDS[id].radius * 1.045, true, up);
+    this.rig.go(id);
+  }
+
+  /** The colour of a world's map at a spot, in linear light. */
+  private toneAt(id: WorldId, place: Vector3): Vector3 {
+    const u = this.globes.get(id)!.uniforms;
+    const tint = u.uTint!.value as Vector3;
+    const plain = new Vector3(...WORLDS[id].colour);
+    const image = (u.uSmall!.value as Texture).image as CanvasImageSource & { width: number; height: number };
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return plain;
+    const x = (Math.atan2(-place.z, place.x) / (Math.PI * 2) + 0.5) * image.width;
+    const y = (0.5 - Math.asin(place.y) / Math.PI) * image.height;
+    ctx.drawImage(image, Math.max(0, x - 2), Math.max(0, y - 2), 4, 4, 0, 0, 1, 1);
+    const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data as unknown as [number, number, number, number];
+    if (a < 200) return plain;
+    return new Vector3((r / 255) ** 2.2, (g / 255) ** 2.2, (b / 255) ** 2.2).multiply(tint);
+  }
+
+  prepass(r: WebGLRenderer) {
+    this.ground.prepass(r);
+  }
+
   update(f: Frame) {
     const { motion, rig, clock } = this;
     clock.tick(f.dt);
     motion.set(clock.days);
-    rig.update(f.dt, f.pointer);
+    const { stand } = this;
+    if (!stand) rig.update(f.dt, f.pointer);
     const { camera } = f;
     const wide = ease(0.8, 1.25, f.aspect);
     camera.fov = mix(54, 38, wide);
@@ -125,7 +182,12 @@ export class SolarSystem implements Stage {
     const settle = rig.focus === 'sun' && rig.height > 0.2 * AU_KM ? 0.35 : 1;
     const [w, h] = [1000 * f.aspect, 1000];
     camera.setViewOffset(w, h, -w * 0.12 * wide * settle, h * mix(settle < 1 ? 0.14 : 0.25, 0.035, wide), w, h);
-    rig.aim(camera);
+    if (stand) {
+      stand.update(f.dt, motion, this.clock.pace.rate);
+      rig.position.copy(stand.position);
+      rig.target.copy(motion.position(stand.id));
+      stand.aim(camera, f.pointer);
+    } else rig.aim(camera);
     camera.updateProjectionMatrix();
     this.flow += f.dt * (1 + Math.min(6, Math.abs(clock.pace.rate) / 7200));
     this.draw(f);
@@ -135,6 +197,7 @@ export class SolarSystem implements Stage {
     const { motion, rig, star } = this;
     const eye = rig.position;
     const { camera } = f;
+    const { stand } = this;
     const focal = 1 / Math.tan((camera.fov * Math.PI) / 360); // half heights per unit slope
     const half = innerHeight / 2;
     const away = (id: WorldId) => Math.max(motion.position(id).length(), 0.3 * AU_KM);
@@ -146,12 +209,14 @@ export class SolarSystem implements Stage {
     const turn = new Quaternion();
     const view = camera.matrixWorldInverse;
     const drawn: { id: WorldId; d: number; reach: number }[] = [];
+    let sunAhead = false;
     this.marks.forEach((m) => {
       rel.copy(motion.position(m.id)).sub(eye);
       m.distance = rel.length();
       m.size = (WORLDS[m.id].radius / m.distance) * focal * half;
       const p = rel.clone().applyMatrix4(view);
       m.shown = p.z < 0;
+      if (m.id === 'sun') sunAhead = m.shown;
       p.applyMatrix4(camera.projectionMatrix);
       m.x = (p.x * 0.5 + 0.5) * innerWidth;
       m.y = (0.5 - p.y * 0.5) * innerHeight;
@@ -159,15 +224,22 @@ export class SolarSystem implements Stage {
       const inside = m.distance < WORLDS[m.id].radius * reach * 1.4;
       const spread = m.size * reach;
       const onScreen = m.shown && m.x > -spread && m.x < innerWidth + spread && m.y > -spread && m.y < innerHeight + spread;
-      if (m.size > 0.45 && (onScreen || inside)) drawn.push({ id: m.id, d: m.distance, reach: WORLDS[m.id].radius * reach });
+      if (stand) {
+        // the hills hide what is low, and nobody needs a label for the ground
+        const rise = Math.asin(rel.dot(stand.axes.up) / m.distance);
+        if (m.id === stand.id) m.shown = false;
+        else m.shown &&= rise + (WORLDS[m.id].radius / m.distance) * 0.5 > this.ground.rim(rel);
+      }
+      if (m.size > 0.45 && (onScreen || inside) && m.id !== stand?.id) drawn.push({ id: m.id, d: m.distance, reach: WORLDS[m.id].radius * reach });
     });
     drawn.sort((p, q) => p.d - q.d);
 
     // Depth slices, nearest first, leaving a sliver at the back for lines and points.
-    const slice = 0.999 / Math.max(1, drawn.length);
+    const front = stand ? GROUND_DEPTH : 0;
+    const slice = (0.999 - front) / Math.max(1, drawn.length);
     const slots = new Map(drawn.map(({ id, d, reach }, i) => {
       const near = Math.max(d - reach, WORLDS[id].radius * 0.004);
-      return [id, new Vector4(near, d + reach, i * slice, slice)] as const;
+      return [id, new Vector4(near, d + reach, front + i * slice, slice)] as const;
     }));
 
     for (const [id, g] of this.globes) {
@@ -200,10 +272,12 @@ export class SolarSystem implements Stage {
     s.uAt.value.set((sunMark.x / innerWidth) * 2 - 1, 1 - (sunMark.y / innerHeight) * 2);
     s.uDisc.value = Math.min(4, sunMark.size / half);
     s.uTilt.value = 0.35;
-    s.uSeen.value = sunMark.shown ? this.sunSeen(eye, drawn) * mix(0.75, 1.15, ease(40, 0.4, sunMark.distance / AU_KM)) : 0;
+    const open = this.sunSeen(eye, drawn);
+    s.uSeen.value = sunAhead ? open * this.glareLeft() * mix(0.75, 1.15, ease(40, 0.4, sunMark.distance / AU_KM)) : 0;
     star.glare.visible = s.uSeen.value > 0.002;
     star.glare.renderOrder = 2000;
 
+    if (stand) this.light(stand, open, camera, f.time);
     this.paths(eye);
     this.points(eye, slots);
 
@@ -218,6 +292,12 @@ export class SolarSystem implements Stage {
     }
     this.sky.uniforms.uMilky.value = mix(0.2, 0.34, wide);
     this.sky.uniforms.uStars.value = mix(0.5, 0.62, wide);
+    if (stand) {
+      // eyes open up once the Sun is gone
+      const night = 1 - Math.min(this.ground.day, this.eclipsed ? 0.4 : 1);
+      this.sky.uniforms.uMilky.value = mix(0.26, 0.62, night);
+      this.sky.uniforms.uStars.value = mix(0.5, 0.85, night);
+    }
     this.sky.update(f.time, 1);
     f.grade.exposure = 1;
     f.grade.bloom = 0.5;
@@ -305,7 +385,16 @@ export class SolarSystem implements Stage {
     const far = sun.length();
     const size = WORLDS.sun.radius / far;
     let seen = 1;
-    for (const { id, d } of drawn) {
+    const near = new Map(drawn.map(({ id, d }) => [id, d]));
+    const { stand } = this;
+    if (stand) {
+      const family = familyOf(stand.id);
+      for (const id of [family, ...moonsOf(family)]) near.set(id, this.motion.position(id).distanceTo(eye));
+      near.delete(stand.id);
+      const up = Math.asin(sun.dot(stand.axes.up) / far);
+      seen = ease(-size, size, up - this.ground.rim(sun));
+    }
+    for (const [id, d] of near) {
       if (id === 'sun' || d > far || id === 'voyager1') continue;
       const w = WORLDS[id];
       const to = this.motion.position(id).clone().sub(eye);
@@ -316,13 +405,58 @@ export class SolarSystem implements Stage {
     return seen;
   }
 
+  /** Standing where a planet hides the Sun. */
+  eclipsed = false;
+
+  /** Standing under a sky that hides the stars. */
+  get overcast() {
+    const { stand } = this;
+    const cover = (stand && SOILS[stand.id]?.weather?.cover) ?? 0;
+    return cover > 0.99 || (cover > 0.5 && this.ground.day > 0.1);
+  }
+
+  /** Thick air hides the Sun's disc. */
+  private glareLeft() {
+    const cover = (this.stand && SOILS[this.stand.id]?.weather?.cover) ?? 0;
+    return 1 - ease(0.985, 1, cover);
+  }
+
+  /** Light on the ground: the Sun, and the planet in the sky. */
+  private light(stand: Stand, open: number, camera: PerspectiveCamera, time: number) {
+    const { motion } = this;
+    const at = motion.position(stand.id);
+    const sun = stand.position.clone().negate().normalize();
+    const host = companionOf(stand.id);
+    const shine = stand.axes.up.clone();
+    const shineColour = new Color(0, 0, 0);
+    if (host) {
+      const to = motion.position(host).clone().sub(stand.position);
+      const d = to.length();
+      shine.copy(to).divideScalar(d);
+      const w = WORLDS[host];
+      const lit = (1 + shine.dot(motion.position(host).clone().normalize())) / 2;
+      const up = ease(-0.1, 0.1, shine.dot(stand.axes.up));
+      shineColour.setRGB(...(w.colour as [number, number, number])).multiplyScalar((w.radius / d) ** 2 * lit * up);
+    }
+    // the hills' own shadows are drawn on the ground: here only what covers the Sun itself counts
+    const el = Math.asin(Math.max(-1, Math.min(1, sun.dot(stand.axes.up))));
+    const rim = this.ground.rim(sun);
+    const size = WORLDS.sun.radius / at.length();
+    const hidden = ease(-size, size, el - rim);
+    const covered = hidden > 0.01 ? open / hidden : 1;
+    this.eclipsed = el > 0 && covered < 0.02;
+    const gloom = el > 0 ? 1 - ease(0, 0.25, covered) : 0;
+    if (host) this.globe(host)!.uniforms.uHalo!.value = gloom;
+    this.ground.update(stand.axes, stand.tall, { sun, open: covered, gloom, shine, shineColour }, camera.matrixWorldInverse, time);
+  }
+
   private paths(eye: Vector3) {
     const { rig } = this;
     const family = familyOf(rig.focus);
     for (const t of this.tracks) {
       const { parent } = WORLDS[t.id];
       let show = 0;
-      if (this.showPaths) {
+      if (this.showPaths && !this.stand) {
         if (parent === 'sun') {
           const near = eye.distanceTo(this.motion.position(t.id)) / t.size;
           show = 0.34 * ease(0.004, 0.09, near) * ease(0.004, 0.05, rig.height / t.size);

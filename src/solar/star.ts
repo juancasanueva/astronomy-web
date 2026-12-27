@@ -17,7 +17,9 @@ export class Star {
       new SphereGeometry(1, 192, 128),
       new ShaderMaterial({
         uniforms: this.uniforms,
-        vertexShader: `${SLOT} uniform vec3 uEye; varying vec3 vO; varying vec3 vV; void main(){ vO = position; vV = uEye - position; gl_Position = slotted(modelViewMatrix*vec4(position,1.)); }`,
+        // One depth for the whole disc, just in front of the corona. Seen from afar its triangles are far smaller than a pixel,
+        // and the edge-on ones would otherwise be given wild depths that let the Sun shine through the ground.
+        vertexShader: `${SLOT} uniform vec3 uEye; varying vec3 vO; varying vec3 vV; void main(){ vO = position; vV = uEye - position; gl_Position = slotted(modelViewMatrix*vec4(position,1.)); gl_Position.z = (2.*(uSlot.z + .45*uSlot.w) - 1.)*gl_Position.w; }`,
         fragmentShader: SUN_SURFACE.replace('uniform float uTime;', 'uniform float uTime, uFilter;').replace(
           'gl_FragColor = vec4(c * .82, 1.);',
           'vec3 white = vec3(1.,.95,.88)*60.*(.4 + .6*sqrt(mu)); gl_FragColor = vec4(mix(white, c*.82, uFilter), 1.);',

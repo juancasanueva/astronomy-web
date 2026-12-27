@@ -98,9 +98,9 @@ export class Rig {
   phase = PHASE;
 
   /** Sets course. A `height` in km overrides the usual distance. */
-  go(id: WorldId, height = WORLDS[id].stop * WORLDS[id].radius * this.roomy, instant = false): void {
+  go(id: WorldId, height = WORLDS[id].stop * WORLDS[id].radius * this.roomy, instant = false, toward?: Vector3): void {
     const place = this.motion.position(id);
-    const to = this.compose(id);
+    const to = toward?.clone() ?? this.compose(id);
     this.origin = this.focus;
     this.focus = id;
     if (instant) {
