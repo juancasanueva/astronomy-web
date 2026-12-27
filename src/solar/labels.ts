@@ -13,6 +13,7 @@ export class Labels {
       b.tabIndex = -1; // the list of worlds serves the keyboard
       b.className = WORLDS[id].parent === 'sun' || id === 'sun' ? 'mark' : 'mark mark--moon';
       b.textContent = WORLDS[id].name.replace('The ', '');
+      b.dataset.id = id;
       b.addEventListener('click', () => go(id));
       box.append(b);
       this.tags.set(id, b);

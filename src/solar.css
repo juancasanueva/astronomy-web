@@ -21,6 +21,7 @@ html:has(.solar) { overscroll-behavior: none; }
 .mark.on { opacity: 0.92; visibility: visible; pointer-events: auto; transition-delay: 0s; }
 .mark--moon { font-size: 0.8rem; color: var(--ink-soft); }
 .mark:hover { color: var(--sodium); }
+.mark { touch-action: none; }
 .steering .mark { pointer-events: none; }
 
 /* ---------- the words ---------- */

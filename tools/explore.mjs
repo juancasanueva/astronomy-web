@@ -191,6 +191,23 @@ async function phone() {
   check('on a phone the words stay clear of the controls', layout.wide <= 390 && layout.apart && layout.top > 40, JSON.stringify(layout));
   check('and everything is large enough to touch', !layout.small.length, layout.small.join());
   await shot(page, 'phone');
+  // names float over the picture: a drag may start on one of them, a tap flies there
+  await page.keyboard.press('Escape');
+  await arrive(page, 'all');
+  const sun = () => page.$eval('.mark[data-id="sun"]', (m) => ((b) => [b.x + b.width / 2, b.y + b.height / 2])(m.getBoundingClientRect()));
+  await page.waitForSelector('.mark.on[data-id="sun"]', { timeout: 20000 });
+  await wait(1500);
+  const [x, y] = await sun();
+  const whole = await state(page);
+  await fingers('touchStart', [x, y]);
+  for (let i = 1; i < 7; i++) await fingers('touchMove', [x - i * 9, y]);
+  await fingers('touchEnd');
+  await wait(1000);
+  const swung = (await state(page)).az - whole.az;
+  check('a drag may start on a floating name', Math.abs(swung) > 0.03 && (await card(page)) === 'all', swung.toFixed(2));
+  await fingers('touchStart', await sun());
+  await fingers('touchEnd');
+  check('and a tap on the name flies there', await arrive(page, 'sun'), await card(page));
   clean(page, 'on a phone');
   await browser.close();
 }

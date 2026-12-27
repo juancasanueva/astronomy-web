@@ -242,13 +242,18 @@ function start() {
     const [a, b] = [...fingers.values()];
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
-  canvas.addEventListener('pointerdown', (e) => {
+  /** The name the pointer went down on, if any: a drag may start there, and a tap flies to its world. */
+  let named: WorldId | undefined;
+  const press = (e: PointerEvent) => {
     canvas.setPointerCapture(e.pointerId);
+    named = (e.target as HTMLElement).dataset.id as WorldId | undefined;
     fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     travelled = 0;
     spread = gap();
     root.classList.add('steering');
-  }, listen);
+  };
+  canvas.addEventListener('pointerdown', press, listen);
+  $<HTMLElement>('.marks').addEventListener('pointerdown', press, listen);
   canvas.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
     if (!f) {
@@ -273,8 +278,8 @@ function start() {
     spread = 0;
     if (!fingers.size) root.classList.remove('steering');
     if (e.type === 'pointerup' && travelled < 6) {
-      const id = under(e.clientX, e.clientY);
-      if (id && id !== rig.focus && !descent) go(id);
+      const id = named ?? under(e.clientX, e.clientY);
+      if (id && id !== here && !descent) go(id);
     }
   };
   canvas.addEventListener('pointerup', release, listen);
@@ -354,7 +359,7 @@ function start() {
     distances(system.motion, system.dimmed);
   };
 
-  const labels = new Labels($('.marks'), go);
+  const labels = new Labels($('.marks'), (id) => id !== here && go(id));
 
   // ---------- music ----------
   const flash = (id: WorldId) => {
