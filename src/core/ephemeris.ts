@@ -7,12 +7,12 @@ const DAY_MS = 86_400_000;
 const J2000 = Date.UTC(2000, 0, 1, 12);
 const centuries = (d: Date) => (d.getTime() - J2000) / DAY_MS / 36_525;
 
-type Vec = [number, number, number];
+export type Vec = [number, number, number];
 const length = ([x, y, z]: Vec) => Math.hypot(x, y, z);
 const between = (a: Vec, b: Vec) => length([a[0] - b[0], a[1] - b[1], a[2] - b[2]]);
 
 /** JPL approximate elements: value at J2000 and change per century. */
-interface Elements {
+export interface Elements {
   a: number;
   e: [number, number];
   i: [number, number];
@@ -20,7 +20,7 @@ interface Elements {
   peri: [number, number];
   node: [number, number];
 }
-const EARTH: Elements = {
+export const EARTH: Elements = {
   a: 1.00000261,
   e: [0.01671123, -0.00004392],
   i: [-0.00001531, -0.01294668],
@@ -28,7 +28,7 @@ const EARTH: Elements = {
   peri: [102.93768193, 0.32327364],
   node: [0, 0],
 };
-const SATURN: Elements = {
+export const SATURN: Elements = {
   a: 9.53667594,
   e: [0.05386179, -0.00050991],
   i: [2.48599187, 0.00193609],
@@ -37,17 +37,22 @@ const SATURN: Elements = {
   node: [113.66242448, -0.28867794],
 };
 
-/** Heliocentric ecliptic position in AU. */
-function position(el: Elements, date: Date): Vec {
-  const T = centuries(date);
+/** Angle from the centre of an ellipse for a mean anomaly, both in radians. */
+export function eccentric(M: number, e: number): number {
+  let E = M;
+  for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  return E;
+}
+
+/** Heliocentric ecliptic position in AU, T centuries after 2000. */
+export function orbit(el: Elements, T: number): Vec {
   const at = ([v, rate]: [number, number]) => v + rate * T;
   const e = at(el.e);
   const node = at(el.node) * RAD;
   const inc = at(el.i) * RAD;
   const w = at(el.peri) * RAD - node;
   const M = (((at(el.L) - at(el.peri)) % 360) + 360) % 360 * RAD;
-  let E = M;
-  for (let k = 0; k < 8; k++) E -= (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  const E = eccentric(M, e);
   const x = el.a * (Math.cos(E) - e);
   const y = el.a * Math.sqrt(1 - e * e) * Math.sin(E);
   const u = x * Math.cos(w) - y * Math.sin(w);
@@ -58,6 +63,8 @@ function position(el: Elements, date: Date): Vec {
     v * Math.sin(inc),
   ];
 }
+
+const position = (el: Elements, date: Date) => orbit(el, centuries(date));
 
 export const earthSunAu = (d: Date) => length(position(EARTH, d));
 export const saturnAu = (d: Date) => between(position(SATURN, d), position(EARTH, d));
@@ -85,16 +92,14 @@ export function moonKm(date: Date): number {
   return 385_000.56 + sum / 1000;
 }
 
-/** Voyager 1 coasts outward at a steady 3.565 AU a year in an almost fixed direction. */
-export function voyager1Au(date: Date): number {
+/** Voyager 1 coasts outward at a steady 3.565 AU a year in an almost fixed direction. Heliocentric ecliptic position in AU. */
+export function voyager1At(date: Date): Vec {
   const years = (date.getTime() - Date.UTC(2027, 1, 2)) / DAY_MS / 365.25;
-  const r = 173.145 + 3.565 * years;
+  const r = Math.max(1, 173.145 + 3.565 * years);
   const lon = 256 * RAD;
   const lat = 35 * RAD;
-  return between(
-    [r * Math.cos(lat) * Math.cos(lon), r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat)],
-    position(EARTH, date),
-  );
+  return [r * Math.cos(lat) * Math.cos(lon), r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat)];
 }
+export const voyager1Au = (date: Date) => between(voyager1At(date), position(EARTH, date));
 
 export const auToSeconds = (au: number) => (au * AU_KM) / C_KM_S;
