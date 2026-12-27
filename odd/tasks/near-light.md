@@ -17,6 +17,7 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/explore.mjs`, `nod
 - [x] T4 (S1, inline): flying, choosing a world, time control, famous moments, words, fallback. Commits `0ec7229`, `0072a70`.
 - [x] T5 (S2, inline): landing on 26 worlds, looking up and jumping. Rocks modelled in Blender. Commits `8ffe49b`, `548412a`, `fa8617e`, `5191087`.
 - [x] T6 (S1, inline): links with Old Light, music, credits, README, browser checks, frame times. Commits `ad294e7`, `b6aeaa3`.
+- [x] T7 (S1 A2 A4, inline): correct what the independent verifier found. Commit `05c9509`. RED/GREEN: three new unit tests and eleven new browser checks fail on `00a5ad3` and pass now.
 
 ## Log
 - L1 (2026-12-27): "I also want to explore the solar system, the planets, etc"
@@ -34,3 +35,10 @@ Test runner: `pnpm test` (vitest). Visual checks: `node tools/explore.mjs`, `nod
 - Not checked: a real phone (only its size and touch events), Safari.
 - Review assessment a32cf07..`b6aeaa3`: medium, `review_due: false` (`under_budget`). No review started.
 - Risk: item 3. `src/ui/sound.ts`, `src/core/assets.ts`, `src/shaders/sun.ts` and `src/style.css` also serve Old Light, so an independent verifier follows.
+- Independent verification of `00a5ad3` against `00b3b67`: Old Light shows no regression (same audio calls for the same inputs, same shaders, same result when files are missing). Near Light had three blockers: a year could not be typed, two landings in a row could mix their grounds, and cards were cut off on short screens. S2, A1, A2 and A3 met; S1 and A4 were not until T7.
+- Finding (T7): browsers fire `change` on a date box at every key, with years such as 0001. Resetting the box there makes typing impossible.
+- Finding (T7): two orders sent to one worker were both answered by its next message. Every order now has its own worker, and an order whose map arrives late is dropped.
+- Corrections of fact (T7): Umbriel's gravity (0.025 g), Deimos' gravity (0.0025 m/s2, so a jump lifts you 2.5 km for 63 minutes), and Titania's canyon only may have opened as water froze.
+- Checks at `05c9509`: 179 unit tests pass; `tsc` and the production build pass; `tools/walk.mjs` and every part of `tools/explore.mjs` pass against the production build. Typing a date also works in Firefox. The fixes were checked again by their author, not by the verifier.
+- Review assessment a32cf07..`05c9509`: medium, `review_due: false` (`under_budget`). No review started.
+- Risk of T7: none. It touches only files that Near Light uses alone.
