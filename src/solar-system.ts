@@ -3,7 +3,7 @@ import { Experience } from './core/experience';
 import { spokenDuration } from './core/lookback';
 import { PACES } from './solar/clock';
 import { Labels } from './solar/labels';
-import { Motion } from './solar/motion';
+import { LAUNCH, Motion } from './solar/motion';
 import { orbitMusic } from './solar/music';
 import { PHASE } from './solar/rig';
 import { companionOf } from './solar/site';
@@ -24,6 +24,10 @@ function distances(m: Motion, dimmed?: ReadonlyMap<WorldId, number>) {
     const id = p.dataset.far as WorldId;
     if (id === 'earth') {
       p.textContent = `Sunlight takes ${lightTime(m.position('earth').length())} to get here.`;
+      continue;
+    }
+    if (id === 'voyager1' && m.days < LAUNCH) {
+      p.textContent = 'On this day it has not left yet. It took off on 5 September 1977.';
       continue;
     }
     const km = m.position(id).distanceTo(m.position('earth'));
@@ -54,18 +58,22 @@ function start() {
   const abort = new AbortController();
   const listen = { signal: abort.signal };
   let here: Place = 'all';
-  /** The keyboard was on the ground: give it back once the words return. */
-  let landAgain = false;
+  /** Whatever had the keyboard goes away with the old words: what gets it once the new ones are there. */
+  let handTo = '';
 
   const show = () => {
     for (const c of cards) {
       const on = c.id === here && !rig.travelling && !descent;
+      if (on && !c.classList.contains('on')) c.scrollTop = 0;
       c.classList.toggle('on', on);
       c.toggleAttribute('inert', !on);
-      if (on && landAgain) {
-        landAgain = false;
-        c.querySelector<HTMLElement>('.land')?.focus({ preventScroll: true });
-      }
+    }
+    const card = cards.find((c) => c.classList.contains('on'));
+    if (card && handTo) {
+      const held = document.activeElement;
+      // unless it has moved on to the controls meanwhile
+      if (!held || held === document.body || held.closest('.words')) card.querySelector<HTMLElement>(handTo)?.focus();
+      handTo = '';
     }
     const planet = here === 'all' ? 'all' : (WORLDS[here].parent ?? 'sun') === 'sun' ? here : WORLDS[here].parent;
     for (const a of stops) {
@@ -76,6 +84,7 @@ function start() {
 
   const go = (to: Place, instant = world.calm) => {
     leaveGround(false);
+    if (document.activeElement?.closest('.world')) handTo = document.activeElement.closest('.family') ? '.family [aria-current]' : '.land, .family [aria-current]';
     const id = to === 'all' ? 'sun' : to;
     const km = rig.position.distanceTo(system.motion.position(id));
     if (to === 'all') system.overview(instant);
@@ -102,6 +111,16 @@ function start() {
     go(id);
   }, listen);
 
+  const note = $<HTMLElement>('.note');
+  let hush = 0;
+  /** A few words in the corner that go away by themselves. */
+  const say = (words: string) => {
+    clearTimeout(hush);
+    note.textContent = words;
+    note.classList.add('on');
+    hush = window.setTimeout(() => note.classList.remove('on'), 12_000);
+  };
+
   // ---------- landing ----------
   interface Descent {
     id: WorldId;
@@ -122,6 +141,7 @@ function start() {
       if (descent !== mine) return;
       descent = undefined;
       go(id);
+      say(`The ground of ${WORLDS[id].name.replace('The ', 'the ')} did not load. Please try again.`);
     });
     trip.firstElementChild!.textContent = `Going down to ${WORLDS[id].name.replace('The ', 'the ')}`;
     trip.classList.add('on');
@@ -130,7 +150,7 @@ function start() {
   const leaveGround = (rise = true): void => {
     descent = undefined;
     if (!system.stand) return;
-    if (rise && document.activeElement?.closest('.ground')) landAgain = true;
+    if (rise && document.activeElement?.closest('.ground')) handTo = '.land';
     if (rise) blink();
     system.takeOff();
     root.classList.remove('landed');
@@ -147,9 +167,8 @@ function start() {
     dark = 1.35;
     root.classList.add('landed');
     trip.classList.remove('on');
+    handTo = '.jump';
     show();
-    // the button that brought us here is gone: hand the keyboard to the next one
-    if (document.activeElement === document.body) cards.find((c) => c.id === here)?.querySelector<HTMLElement>('.jump')?.focus({ preventScroll: true });
   };
   for (const c of cards) {
     c.querySelector('.land')?.addEventListener('click', () => land(c.id as WorldId), listen);
@@ -166,7 +185,7 @@ function start() {
     const note = card.querySelector('.air')!;
     const up = height < 10 ? height.toFixed(1) : Math.round(height).toLocaleString('en');
     const wait = left < 100 ? Math.ceil(left) : Math.round(left / 60);
-    note.textContent = airborne ? `${up} metres up. Down again in ${wait} ${left < 100 ? 'second' : 'minute'}${wait === 1 ? '' : 's'}${left > 100 && clock.level === 0 ? ', or sooner if you speed up time' : ''}.` : system.eclipsed ? `${WORLDS[companionOf(system.stand!.id)!].name} hides the Sun at this moment.` : '';
+    note.textContent = airborne ? `${up} metres up. Down again in ${wait} ${left < 100 ? 'second' : 'minute'}${wait === 1 ? '' : 's'}${left > 100 && clock.level === 0 ? ', or sooner if you speed up time' : ''}.` : system.eclipsed ? `${WORLDS[companionOf(system.stand!.id)!].name} hides the Sun at this moment.` : system.pitchDark ? 'It is night, and no star shines through these clouds.' : '';
   };
 
   // ---------- clouds that can be lifted ----------
@@ -269,7 +288,7 @@ function start() {
   // a click beside the panel closes it, as Escape does
   credits.addEventListener('click', (e) => e.target === credits && e.clientX > credits.clientWidth && credits.close(), listen);
   addEventListener('wheel', (e) => {
-    if (credits.open || (e.target as Element).closest('.rail')) return;
+    if (credits.open || (e.target as Element).closest('.rail, .world.long')) return;
     e.preventDefault();
     zoom(Math.exp(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0016), e.clientX, e.clientY);
   }, { passive: false, ...listen });
@@ -315,8 +334,8 @@ function start() {
     shifted ||= clock.level !== 0;
   }, listen);
   date.addEventListener('change', () => {
+    // while a year is being typed it passes through 0001, 0019 and 0196: leave the box alone until the visitor has left it
     if (clock.jump(date.value)) shifted = true;
-    else date.value = clock.iso;
   }, listen);
   nowButton.addEventListener('click', () => {
     clock.now();
@@ -344,14 +363,9 @@ function start() {
     stops.find((a) => a.dataset.id === id)?.querySelector('.ball')?.animate([{ scale: 1 }, { scale: 1.7, offset: 0.12 }, { scale: 1 }], { duration: 700, easing: 'ease-out' });
   };
   const sound = new Sound(orbitMusic(system, flash));
-  const tune = $<HTMLElement>('.tune');
-  let hush = 0;
   $('.sound').addEventListener('click', () => {
-    clearTimeout(hush);
-    tune.classList.toggle('on', sound.on);
-    if (!sound.on) return;
-    tune.textContent = `Every world rings once a lap, and faster ones ring higher.${clock.level === 0 ? ' Speed up time to hear them.' : ''}`;
-    hush = window.setTimeout(() => tune.classList.remove('on'), 12_000);
+    if (sound.on) say(`Every world rings once a lap, and faster ones ring higher.${clock.level === 0 ? ' Speed up time to hear them.' : ''}`);
+    else note.classList.remove('on');
   }, listen);
 
   let last = performance.now();
@@ -379,7 +393,13 @@ function start() {
       told = now;
       const times = rig.speed / C_KM_S;
       trip.lastElementChild!.textContent = times > 1.5 ? `You are flying at ${brisk.format(times)} times the speed of light.` : '';
-      words = rig.travelling || descent ? undefined : cards.find((c) => c.id === here)?.getBoundingClientRect();
+      const card = rig.travelling || descent ? undefined : cards.find((c) => c.id === here);
+      words = card?.getBoundingClientRect();
+      if (card) {
+        const below = card.scrollHeight - card.clientHeight;
+        card.classList.toggle('long', below > 1);
+        card.classList.toggle('more', below - card.scrollTop > 4);
+      }
       showTime();
     }
   };

@@ -24,17 +24,20 @@ html:has(.solar) { overscroll-behavior: none; }
 .steering .mark { pointer-events: none; }
 
 /* ---------- the words ---------- */
-.js .words { position: fixed; z-index: 2; left: var(--edge); bottom: calc(var(--deck) + 3.5vh); width: min(27rem, calc(100% - 2 * var(--edge))); pointer-events: none; }
+.js .words { position: fixed; z-index: 2; left: var(--edge); top: calc(clamp(1rem, 3vh, 2rem) + 3.4rem); bottom: calc(var(--deck) + 3.5vh); width: min(27rem, calc(100% - 2 * var(--edge))); pointer-events: none; }
 :root { --deck: 6.4rem; }
-.js .world { position: absolute; left: 0; bottom: 0; width: 100%; opacity: 0; visibility: hidden; transform: translateY(1.2rem); transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s; }
+/* Cards taller than the room they have can be scrolled. The padding keeps shadows and focus rings from being cut off. */
+.js .world { --pad: 0.6rem; box-sizing: border-box; position: absolute; left: calc(-1 * var(--pad)); bottom: calc(-1 * var(--pad)); width: calc(100% + 2 * var(--pad)); max-height: calc(100% + 2 * var(--pad)); padding: var(--pad); overflow: hidden auto; overscroll-behavior: contain; scroll-padding: 1rem 0 2.6rem; scrollbar-width: thin; scrollbar-color: rgb(244 237 225 / 0.45) transparent; opacity: 0; visibility: hidden; transform: translateY(1.2rem); transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s; }
 .js .world.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.8s 0.1s ease, transform 1s 0.1s var(--ease), visibility 0s; }
-.js .world.on > * { pointer-events: auto; }
+.js .world.on > *, .js .world.on.long { pointer-events: auto; }
+.world.more { mask-image: linear-gradient(#000 calc(100% - 2.4rem), transparent calc(100% - 0.2rem)); }
+.landed .world:not(.long) { overflow: visible; }
 .world > * + *, .orbit > * + *, .ground > * + * { margin-top: 0.7em; }
 .js .ground, .landed .orbit { display: none; }
 .landed .ground { display: block; }
-.ground .air { position: absolute; bottom: 100%; left: 0; width: 100%; margin: 0 0 0.7rem; font-size: 1.24em !important; color: var(--sodium); font-variant-numeric: tabular-nums; }
+.ground .air { position: absolute; bottom: 100%; left: var(--pad); width: calc(100% - 2 * var(--pad)); margin: 0 0 0.1rem; font-size: 1.24em !important; color: var(--sodium); font-variant-numeric: tabular-nums; }
 .ground .air:empty { display: none; }
-.js .solar .words::before { content: ''; display: block; position: absolute; height: auto; inset: -32rem -20rem calc(-1 * var(--deck) - 4rem) -12rem; background: linear-gradient(90deg, rgb(3 5 8 / 0.66), rgb(3 5 8 / 0.52) 50%, transparent); mask-image: linear-gradient(transparent, #000 48%); opacity: 0; transition: opacity 0.6s; }
+.js .solar .words::before { content: ''; display: block; position: absolute; height: calc(36rem + var(--deck)); inset: auto -20rem calc(-1 * var(--deck) - 4rem) -12rem; background: linear-gradient(90deg, rgb(3 5 8 / 0.66), rgb(3 5 8 / 0.52) 50%, transparent); mask-image: linear-gradient(transparent, #000 48%); opacity: 0; transition: opacity 0.6s; }
 .js .solar .words:has(.world.on)::before { opacity: 1; }
 .landed .facts dt, .landed .time__label, .landed .time__hour { color: var(--ink); }
 .landed .deck::before { content: ''; position: absolute; inset: -9rem calc(-1 * var(--edge)) 0; z-index: -1; background: linear-gradient(transparent, rgb(3 5 8 / 0.62) 55%, rgb(3 5 8 / 0.8)); pointer-events: none; }
@@ -108,15 +111,15 @@ html:has(.solar) { overscroll-behavior: none; }
 .solar .credits form { display: flex; margin-bottom: 1.5rem; }
 .about, .credits__close { min-height: 2.75rem; padding: 0; border: 0; background: none; color: var(--sodium); font: inherit; cursor: pointer; text-shadow: inherit; text-decoration: underline; text-underline-offset: 0.25em; text-decoration-thickness: 1px; }
 .about:hover, .credits__close:hover { text-decoration-thickness: 2px; }
-.tune { position: absolute; top: 100%; right: 0; width: min(19rem, 62vw); margin: 0.2rem 0 0; text-align: right; font-size: 0.95rem; line-height: 1.35; opacity: 0; transition: opacity 0.8s; text-shadow: 0 0 12px var(--void), 0 0 3px var(--void); }
-.tune.on { opacity: 1; }
+.note { position: absolute; top: 100%; right: 0; width: min(19rem, 62vw); margin: 0.2rem 0 0; text-align: right; font-size: 0.95rem; line-height: 1.35; opacity: 0; transition: opacity 0.8s; text-shadow: 0 0 12px var(--void), 0 0 3px var(--void); }
+.note.on { opacity: 1; }
 
 @media (max-width: 62rem) {
   .rail ol { overflow-x: auto; scrollbar-width: none; justify-content: flex-start; margin-inline: calc(-1 * var(--edge)); padding-inline: var(--edge); }
   .rail li { flex: 0 0 auto; }
   .rail a { padding-inline: 0.75rem; min-width: 4rem; }
 }
-@media (max-width: 48rem) {
+@media (max-width: 48rem) and (orientation: portrait) {
   :root { --deck: 11.4rem; }
   .solar { font-size: 1.02rem; }
   .js .words { bottom: calc(var(--deck) + 0.6rem); }
@@ -131,9 +134,25 @@ html:has(.solar) { overscroll-behavior: none; }
   .facts dd { font-size: 1rem; }
   .world > * + *, .orbit > * + *, .ground > * + * { margin-top: 0.5em; }
 }
-@media (max-height: 44rem) and (min-width: 48rem) {
-  .world:not(.world--all) .facts { display: none; }
+@media (max-width: 62rem) and (orientation: landscape) {
+  .js .words { width: min(27rem, calc(100% - 2 * var(--edge) - 16.5rem)); }
+}
+@media (max-height: 48rem) and (orientation: landscape) {
   .solar { font-size: 1rem; }
+  .world h1 { font-size: clamp(2.2rem, 11vh, 5rem); }
+  .world h2 { font-size: clamp(2rem, 9vh, 4rem); }
+  .world .lead { font-size: 1.15em; }
+  .world > * + *, .orbit > * + *, .ground > * + * { margin-top: 0.5em; }
+}
+@media (max-height: 30rem) and (orientation: landscape) {
+  .js .words { width: min(31rem, calc(100% - 2 * var(--edge) - 16.5rem)); bottom: calc(var(--deck) + 0.6rem); }
+  .solar { font-size: 0.95rem; }
+  .world h1, .world h2 { font-size: 1.9rem; }
+  .world > * + *, .orbit > * + *, .ground > * + * { margin-top: 0.35em; }
+}
+/* No room above the words for the height of a jump: it takes its turn among them. */
+@media (max-height: 44rem) {
+  .ground .air, .ground .air:empty { display: block; position: static; min-height: 1.3em; margin: 0.5em 0 0; font-size: 1em !important; }
 }
 @media (prefers-reduced-motion: reduce) {
   .js .world, .js .world.on { transform: none; transition: opacity 0.3s, visibility 0s; }
@@ -143,7 +162,7 @@ html:has(.solar) { overscroll-behavior: none; }
 html:is(.no-gl, :not(.js)) .solar { overflow: auto; }
 html:is(.no-gl, :not(.js)) .solar .words::before { display: none; }
 html:is(.no-gl, :not(.js)) .solar .words { position: static; width: auto; padding: 6rem var(--edge) 0; pointer-events: auto; }
-html:is(.no-gl, :not(.js)) .solar .world { position: static; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
-html:is(.no-gl, :not(.js)) .solar :is(.deck, .marks, .trip, .veil, .moment, .land, .acts, .air, .sound, .hint, .about, .credits form) { display: none; }
+html:is(.no-gl, :not(.js)) .solar .world { position: static; width: auto; max-height: none; padding: 0; overflow: visible; opacity: 1; visibility: visible; transform: none; max-width: 38rem; margin-bottom: 5rem; }
+html:is(.no-gl, :not(.js)) .solar :is(.skip, .deck, .marks, .trip, .veil, .moment, .land, .acts, .air, .sound, .hint, .about, .credits form) { display: none; }
 html:is(.no-gl, :not(.js)) .solar .ground { display: block; margin-top: 1.6em; }
 html:is(.no-gl, :not(.js)) .solar .credits { display: grid; position: static; width: auto; height: auto; }

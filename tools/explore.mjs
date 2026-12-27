@@ -10,6 +10,7 @@ const card = (page) => page.$$eval('.world.on', (all) => all.map((c) => c.id).jo
 const arrive = (page, id) => page.waitForFunction((id) => document.querySelector('.world.on')?.id === id, { timeout: 25000 }, id).then(() => true, () => false);
 const press = (page, selector) => page.evaluate((s) => [...document.querySelectorAll(`.world.on ${s}`)].find((b) => b.offsetParent).click(), selector);
 const state = (page) => page.evaluate(() => ({ az: system.rig.az, el: system.rig.el, height: system.rig.wanted, date: document.querySelector('.time input[type=date]').value, stand: system.stand && { up: system.stand.leap.height } }));
+const still = (p) => p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 const touch = (p) => p.setViewport({ width: 390, height: 844, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
 
 async function visit() {
@@ -40,8 +41,10 @@ async function visit() {
   check('scrolling moves closer', after.height < before.height * 0.8, (after.height / before.height).toFixed(2));
   await page.keyboard.press('ArrowRight');
   check('the arrow keys go to the next world', await arrive(page, 'saturn'), await card(page));
-  await page.evaluate(() => document.querySelector('.world.on .family a[href="#titan"]').click());
+  await page.focus('.world.on .family a[href="#titan"]');
+  await page.keyboard.press('Enter');
   check('a moon is one click away', await arrive(page, 'titan'), await card(page));
+  check('and the keyboard arrives there too', await page.evaluate(() => document.activeElement.closest('#titan .family') && document.activeElement.textContent === 'Titan'));
   await page.keyboard.press('Escape');
   check('Escape pulls back to the whole system', await arrive(page, 'all'), await card(page));
   await wait(600);
@@ -61,10 +64,13 @@ async function time() {
   await ready(page);
   await arrive(page, 'earth');
   const today = (await state(page)).date;
-  await page.$eval('.time input[type=date]', (i) => {
-    i.value = '1969-07-20';
-    i.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+  // key by key: the box says something new after every one of them
+  const day = await (await page.$('.time input[type=date]')).boundingBox();
+  await page.mouse.click(day.x + 12, day.y + day.height / 2);
+  for (const key of '07201969') {
+    await page.keyboard.press(key);
+    await wait(60);
+  }
   await wait(500);
   check('a date can be typed', (await state(page)).date === '1969-07-20', (await state(page)).date);
   check('and the way back to now appears', await page.$eval('.time__now', (b) => !b.hidden));
@@ -79,7 +85,7 @@ async function time() {
   await arrive(page, 'jupiter');
   await page.click('.sound');
   await wait(400);
-  check('the sound button says it is on', await page.$eval('.sound', (b) => b.getAttribute('aria-pressed') === 'true' && /is on/.test(b.textContent)), await text(page, '.tune'));
+  check('the sound button says it is on', await page.$eval('.sound', (b) => b.getAttribute('aria-pressed') === 'true' && /is on/.test(b.textContent)), await text(page, '.note'));
   await page.evaluate(() => {
     window.rung = {};
     const real = Element.prototype.animate;
@@ -107,6 +113,11 @@ async function time() {
   await page.evaluate(() => document.querySelector('#jupiter .moment').click());
   await wait(400);
   check('and pressing it again returns to today', (await state(page)).date === today);
+  const at = (when, id) => page.evaluate((when, id) => (system.clock.visit(new Date(when)), go(id, true)), when, id).then(() => wait(700));
+  await at('1850-06-01', 'voyager1');
+  check('before 1977 there is no Voyager', /not left yet/.test(await text(page, '#voyager1 .far')) && !(await page.evaluate(() => system.marks.find((m) => m.id === 'voyager1').shown)), await text(page, '#voyager1 .far'));
+  await at('1990-02-14', 'voyager1');
+  check('and later there is', /kilometres from Earth/.test(await text(page, '#voyager1 .far')) && (await page.evaluate(() => system.marks.find((m) => m.id === 'voyager1').shown)), await text(page, '#voyager1 .far'));
   clean(page, 'while time runs');
   await browser.close();
 }
@@ -186,7 +197,7 @@ async function phone() {
 
 async function calm() {
   const browser = await launch();
-  const page = await open(browser, '#mars', (p) => p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]));
+  const page = await open(browser, '#mars', still);
   await ready(page);
   await wait(600);
   await page.click('.rail a[data-id="neptune"]');
@@ -196,7 +207,60 @@ async function calm() {
   await wait(700);
   await press(page, '.land');
   check('and so is a landing', await page.waitForFunction(() => document.documentElement.classList.contains('landed'), { timeout: 8000 }).then(() => true, () => false));
+  // change of mind while the first ground is still being shaped
+  await page.evaluate(() => go('mercury'));
+  await wait(500);
+  await page.evaluate(() => land('mercury'));
+  await wait(300);
+  await page.evaluate(() => (go('venus'), land('venus')));
+  await page.waitForFunction(() => document.documentElement.classList.contains('landed'), { timeout: 15000 });
+  const spot = await page.evaluate(() => {
+    const { ground, stand } = system;
+    const rocks = ground.group.children.filter((o) => o.isInstancedMesh);
+    return { on: stand.id, built: ground.isBuilt('venus'), rocks: rocks.length, lost: rocks.filter((r) => !r.instanceMatrix.array.every(Number.isFinite)).length };
+  });
+  check('changing your mind about where to land leads to the right ground', spot.on === 'venus' && spot.built && spot.rocks > 1 && !spot.lost, JSON.stringify(spot));
   clean(page, 'with reduced motion');
+  await browser.close();
+}
+
+/** Phones held sideways, small phones and pages enlarged to 200%. */
+async function short() {
+  const browser = await launch();
+  // with reduced motion no card waits a little below its place
+  const page = await open(browser, '#titania', still);
+  await ready(page);
+  await arrive(page, 'titania');
+  for (const [width, height] of [[844, 390], [667, 375], [720, 430], [320, 568], [1280, 720]]) {
+    await page.setViewport({ width, height });
+    await page.evaluate(() => (document.querySelector('.world.on').scrollTop = 0));
+    await wait(500);
+    const out = await page.evaluate(() => {
+      const bar = document.querySelector('.top__back span, .top__back').getBoundingClientRect();
+      const time = document.querySelector('.time').getBoundingClientRect();
+      const meets = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+      return [...document.querySelectorAll('.world')].filter((c) => c.getBoundingClientRect().top < (bar.top + bar.bottom) / 2 + 8 || meets(c.getBoundingClientRect(), time)).map((c) => c.id);
+    });
+    const box = await page.$eval('.world.on', (c) => c.getBoundingClientRect().toJSON());
+    await page.mouse.move(box.x + 60, box.y + 60);
+    for (let i = 0; i < 6; i++) await page.mouse.wheel({ deltaY: 200 });
+    await wait(500);
+    const end = await page.$eval('.world.on', (c) => {
+      const [a, b] = [c.getBoundingClientRect(), c.querySelector('.orbit').lastElementChild.getBoundingClientRect()];
+      return { last: b.bottom <= a.bottom + 1 && b.top >= a.top, faded: c.classList.contains('more') };
+    });
+    check(`at ${width} by ${height} every card keeps to its place and can be read to the end`, !out.length && end.last && !end.faded, [out.join(), JSON.stringify(end)].join(' '));
+  }
+  await page.setViewport({ width: 844, height: 390 });
+  await page.evaluate(() => land('titania'));
+  await page.waitForFunction(() => document.documentElement.classList.contains('landed'), { timeout: 20000 });
+  await wait(700);
+  check('and the ways to jump and to leave are in view', await page.evaluate(() => ['.jump', '.leave'].every((q) => {
+    const b = document.querySelector(`.world.on ${q}`).getBoundingClientRect();
+    return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2)?.matches(q);
+  })));
+  await shot(page, 'short');
+  clean(page, 'on short screens');
   await browser.close();
 }
 
@@ -214,7 +278,7 @@ async function without() {
   const noGL = await open(browser, '', (p) => p.evaluateOnNewDocument(() => (HTMLCanvasElement.prototype.getContext = () => null)));
   check('without WebGL every world can be read about', await readable(noGL));
   check('with its distance', /kilometres from Earth/.test(await text(noGL, '#saturn .far')), await text(noGL, '#saturn .far'));
-  check('and nothing offers what cannot work', await noGL.$$eval('.land, .jump, .veil, .moment, .sound, .deck, .about', (all) => all.every((e) => !e.offsetParent && getComputedStyle(e).display === 'none' || !e.getClientRects().length)));
+  check('and nothing offers what cannot work', await noGL.$$eval('.skip, .land, .jump, .veil, .moment, .sound, .deck, .about', (all) => all.every((e) => !e.offsetParent && getComputedStyle(e).display === 'none' || !e.getClientRects().length)));
   await shot(noGL, 'nogl');
   const noCode = await open(browser, '', intercept(/solar-system\.ts$|assets\/solar-system-.*\.js$/, refuse));
   check('the same when the code cannot load', await readable(noCode));
@@ -232,11 +296,29 @@ async function missingMap() {
   check('when one map cannot load, the trip still ends there', await arrive(page, 'jupiter'), await card(page));
   await page.click('.rail a[data-id="saturn"]');
   check('and the rest of the system goes on', await arrive(page, 'saturn'), await card(page));
+  const landed = (p, ms) => p.waitForFunction(() => document.documentElement.classList.contains('landed'), { timeout: ms }).then(() => true, () => false);
+  const poor = await open(browser, '#mercury', intercept(/worlds\/mercury|rocks\.glb/, refuse));
+  await ready(poor);
+  await arrive(poor, 'mercury');
+  await press(poor, '.land');
+  check('a world without its map, and without boulders, can still be landed on', await landed(poor, 20000));
+  const stuck = await open(browser, '#moon', (p) => p.evaluateOnNewDocument(() => {
+    const Real = Worker;
+    window.Worker = class extends Real { constructor(url, o) { super(window.mended ? url : '/no-such-worker.js', o); } };
+  }));
+  await ready(stuck);
+  await arrive(stuck, 'moon');
+  await press(stuck, '.land');
+  const told = await stuck.waitForFunction(() => document.querySelector('.note.on')?.textContent, { timeout: 15000 }).then((h) => h.jsonValue(), () => '');
+  check('when the ground cannot be made, the page says so', /did not load/.test(told) && (await arrive(stuck, 'moon')), told);
+  await stuck.evaluate(() => (window.mended = true));
+  await press(stuck, '.land');
+  check('and the next try works', await landed(stuck, 20000));
   await browser.close();
 }
 
 // Three at a time, so that each page still draws quickly. Name parts after the folder to run only those.
-const parts = { visit, time, ground, phone, calm, without, missingMap };
+const parts = { visit, time, ground, phone, calm, short, without, missingMap };
 const asked = process.argv.slice(4).filter((n) => parts[n]);
 const queue = asked.length ? asked : Object.keys(parts);
 await Promise.all([0, 1, 2].map(async () => {

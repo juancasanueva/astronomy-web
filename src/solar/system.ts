@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, type PerspectiveCamera, Points, Quaternion, Scene, ShaderMaterial, type Texture, Vector3, Vector4, type WebGLRenderer } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, type DataTexture, type PerspectiveCamera, Points, Quaternion, Scene, ShaderMaterial, type Texture, Vector3, Vector4, type WebGLRenderer } from 'three';
 import { AU_KM } from '../core/ephemeris';
 import { Sky } from '../core/sky';
 import { ease, type Frame, mix, type Stage } from '../core/stage';
@@ -6,7 +6,7 @@ import { Clock } from './clock';
 import { Craft } from './craft';
 import { Globe } from './globe';
 import { EYE, Ground, GROUND_DEPTH } from './ground';
-import { Motion } from './motion';
+import { LAUNCH, Motion } from './motion';
 import { OVERVIEW, Rig } from './rig';
 import { ringMesh, saturnRings, uranusRings } from './rings';
 import { companionOf, pickSite, type Site } from './site';
@@ -52,6 +52,7 @@ export class SolarSystem implements Stage {
   private readonly glints: Points;
   private readonly glintData = { pos: new Float32Array(IDS.length * 3), look: new Float32Array(IDS.length * 4), depth: new Float32Array(IDS.length) };
   private flow = 0;
+  private descents = 0;
   private reference = AU_KM;
 
   constructor() {
@@ -124,7 +125,9 @@ export class SolarSystem implements Stage {
     if (!instant) this.rig.go(id, WORLDS[id].radius * 1.045, false, up);
     // a different spot of ground every day, the same all day long
     const seed = IDS.indexOf(id) * 97 + (Math.floor(this.clock.days) % 89);
-    const ready = Promise.resolve(this.globes.get(id)!.glimpse()).then(() => this.ground.build(id, seed, site.yaw, site.fov, this.toneAt(id, site.place)));
+    const order = ++this.descents;
+    // the visitor may have chosen another world before the map of this one arrived
+    const ready = this.globes.get(id)!.glimpse().then(() => order === this.descents ? this.ground.build(id, seed, site.yaw, site.fov, this.toneAt(id, site.place)) : undefined);
     return { site, ready };
   }
 
@@ -149,7 +152,10 @@ export class SolarSystem implements Stage {
     const u = this.globes.get(id)!.uniforms;
     const tint = u.uTint!.value as Vector3;
     const plain = new Vector3(...WORLDS[id].colour);
-    const image = (u.uSmall!.value as Texture).image as CanvasImageSource & { width: number; height: number };
+    const small = u.uSmall!.value as Texture;
+    // the stand-in for a map that did not load
+    if ((small as DataTexture).isDataTexture) return plain;
+    const image = small.image as CanvasImageSource & { width: number; height: number };
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext('2d');
@@ -215,7 +221,8 @@ export class SolarSystem implements Stage {
       m.distance = rel.length();
       m.size = (WORLDS[m.id].radius / m.distance) * focal * half;
       const p = rel.clone().applyMatrix4(view);
-      m.shown = p.z < 0;
+      const built = m.id !== 'voyager1' || motion.days >= LAUNCH;
+      m.shown = p.z < 0 && built;
       if (m.id === 'sun') sunAhead = m.shown;
       p.applyMatrix4(camera.projectionMatrix);
       m.x = (p.x * 0.5 + 0.5) * innerWidth;
@@ -230,7 +237,7 @@ export class SolarSystem implements Stage {
         if (m.id === stand.id) m.shown = false;
         else m.shown &&= rise + (WORLDS[m.id].radius / m.distance) * 0.5 > this.ground.rim(rel);
       }
-      if (m.size > 0.45 && (onScreen || inside) && m.id !== stand?.id) drawn.push({ id: m.id, d: m.distance, reach: WORLDS[m.id].radius * reach });
+      if (built && m.size > 0.45 && (onScreen || inside) && m.id !== stand?.id) drawn.push({ id: m.id, d: m.distance, reach: WORLDS[m.id].radius * reach });
     });
     drawn.sort((p, q) => p.d - q.d);
 
@@ -415,6 +422,12 @@ export class SolarSystem implements Stage {
     return cover > 0.99 || (cover > 0.5 && this.ground.day > 0.1);
   }
 
+  /** Night under clouds that let nothing through. */
+  get pitchDark() {
+    const { stand } = this;
+    return !!stand && (SOILS[stand.id]?.weather?.cover ?? 0) > 0.99 && this.ground.day < 0.05;
+  }
+
   /** Thick air hides the Sun's disc. */
   private glareLeft() {
     const cover = (this.stand && SOILS[this.stand.id]?.weather?.cover) ?? 0;
@@ -485,7 +498,7 @@ export class SolarSystem implements Stage {
         show *= ease(6, 30, apart);
       }
       if (m.id === 'voyager1' || m.id === 'ceres') show *= 0.4;
-      if (m.id === 'voyager1' && m.id === this.rig.focus && !this.rig.travelling) show = 0;
+      if (m.id === 'voyager1' && (this.motion.days < LAUNCH || (m.id === this.rig.focus && !this.rig.travelling))) show = 0;
       const gain = (planet ? 1.7 : 1) * show;
       look.set([(0.35 + w.colour[0]) * gain, (0.35 + w.colour[1]) * gain, (0.35 + w.colour[2]) * gain, (planet ? 9 : 6.5) * this.pixelRatio], i * 4);
       const host = !planet && w.parent ? slots.get(w.parent) : undefined;

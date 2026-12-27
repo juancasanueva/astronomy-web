@@ -178,22 +178,30 @@ export class Ground {
     });
   }
 
+  /** Every order gets a worker of its own, so that no answer can be taken for another one. A newer order stops an older one, which then never answers. */
+  private shape(order: TerrainOrder) {
+    this.worker?.terminate();
+    const worker = (this.worker = new Worker(new URL('./terrain-worker.ts', import.meta.url), { type: 'module' }));
+    return new Promise<GroundMesh & { heights: Float32Array }>((resolve, reject) => {
+      worker.addEventListener('message', (e) => {
+        worker.terminate();
+        resolve(e.data);
+      });
+      worker.addEventListener('error', (e) => reject(new Error(e.message)));
+      worker.postMessage(order, [order.rocks.buffer]);
+    });
+  }
+
   /** Shapes the ground of a world. `tone` is the colour of its map at this spot, in linear light. */
   async build(id: WorldId, seed: number, yaw: number, fov: number, tone: Vector3): Promise<void> {
     const soil = SOILS[id]!;
     const ticket = ++this.orders;
-    this.worker ??= new Worker(new URL('./terrain-worker.ts', import.meta.url), { type: 'module' });
     const lots = scatter(soil, seed, yaw, fov, WORLDS[id].radius * 1000);
     const stones = new Float32Array(lots.flatMap((l) => [l.x, l.z, l.size]));
     const small = innerWidth * innerHeight < 500_000;
     const order: TerrainOrder = { relief: soil.relief, radius: WORLDS[id].radius * 1000, seed, rings: small ? 270 : 360, around: small ? 720 : 1100, yaw, spread: (fov / 115) * 0.9, rocks: stones };
-    const { worker } = this;
-    const shaped = new Promise<GroundMesh & { heights: Float32Array }>((resolve, reject) => {
-      worker.addEventListener('message', (e) => resolve(e.data), { once: true });
-      worker.addEventListener('error', (e) => reject(new Error(e.message)), { once: true });
-    });
-    worker.postMessage(order, [stones.buffer]);
-    const [mesh, rocks, volume] = await Promise.all([shaped, model('rocks.glb'), noise()]);
+    // ground without boulders is better than no ground
+    const [mesh, rocks, volume] = await Promise.all([this.shape(order), model('rocks.glb').catch((e) => console.error(e)), noise()]);
     if (ticket !== this.orders) return;
     this.clear();
     this.soil = soil;
@@ -218,7 +226,7 @@ export class Ground {
     this.skyline = mesh.skyline;
 
     const shapes = new Map<string, BufferGeometry>();
-    rocks.scene.traverse((o) => (o as Mesh).isMesh && shapes.set(o.name.replace(/\.\d+$/, '').replace(/\d{3}$/, ''), (o as Mesh).geometry));
+    rocks?.scene.traverse((o) => (o as Mesh).isMesh && shapes.set(o.name.replace(/\.\d+$/, '').replace(/\d{3}$/, ''), (o as Mesh).geometry));
     this.strew(lots, mesh.heights, shapes);
 
     const c = soil.tone ? new Vector3(...soil.tone) : tone;

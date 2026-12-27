@@ -16,7 +16,9 @@ export const dateAt = (days: number) => new Date(J2000 + days * DAY_MS);
 
 // JPL "Keplerian elements for approximate positions of the major planets", good from 1800 to 2050.
 export const FIRST_DAY = daysAt(new Date('1800-01-01T00:00Z'));
-export const LAST_DAY = daysAt(new Date('2050-01-01T00:00Z'));
+export const LAST_DAY = daysAt(new Date('2049-12-31T23:59:59Z'));
+/** Voyager 1 leaves the Earth. */
+export const LAUNCH = daysAt(new Date('1977-09-05T12:56Z'));
 
 export const ELEMENTS: Partial<Record<WorldId, Elements>> = {
   mercury: { a: 0.38709927, e: [0.20563593, 0.00001906], i: [7.00497902, -0.00594749], L: [252.2503235, 149472.67411175], peri: [77.45779628, 0.16047689], node: [48.33076593, -0.12534081] },

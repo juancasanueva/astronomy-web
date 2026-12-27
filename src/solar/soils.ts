@@ -102,7 +102,7 @@ export const SOILS: Partial<Record<WorldId, Soil>> = {
 
 /** Pull at the ground, in m/s². From JPL's tables of planetary and satellite physical parameters. */
 export const GRAVITY: Partial<Record<WorldId, number>> = {
-  mercury: 3.7, venus: 8.87, moon: 1.625, mars: 3.73, phobos: 0.0057, deimos: 0.003, ceres: 0.284, io: 1.796, europa: 1.315, ganymede: 1.428, callisto: 1.236,
+  mercury: 3.7, venus: 8.87, moon: 1.625, mars: 3.73, phobos: 0.0057, deimos: 0.0025, ceres: 0.284, io: 1.796, europa: 1.315, ganymede: 1.428, callisto: 1.236,
   mimas: 0.0636, enceladus: 0.1135, tethys: 0.146, dione: 0.232, rhea: 0.264, titan: 1.354, iapetus: 0.223, miranda: 0.077, ariel: 0.25, umbriel: 0.25, titania: 0.365, oberon: 0.354, triton: 0.779, pluto: 0.62, charon: 0.288,
 };
 

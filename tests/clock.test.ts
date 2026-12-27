@@ -25,6 +25,7 @@ describe('the clock', () => {
     c.tick(1);
     expect(c.days).toBe(LAST_DAY);
     expect(c.level).toBe(0);
+    expect(c.iso).toBe('2049-12-31');
     c.days = FIRST_DAY + 1;
     c.level = 1 - PACES.length;
     c.tick(1);
