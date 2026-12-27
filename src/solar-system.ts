@@ -5,6 +5,7 @@ import { PACES } from './solar/clock';
 import { Labels } from './solar/labels';
 import { Motion } from './solar/motion';
 import { PHASE } from './solar/rig';
+import { companionOf } from './solar/site';
 import { SolarSystem } from './solar/system';
 import { IDS, TOUR, WORLDS, type WorldId } from './solar/worlds';
 
@@ -54,7 +55,7 @@ function start() {
 
   const show = () => {
     for (const c of cards) {
-      const on = c.id === here && !rig.travelling;
+      const on = c.id === here && !rig.travelling && !descent;
       c.classList.toggle('on', on);
       c.toggleAttribute('inert', !on);
     }
@@ -66,6 +67,7 @@ function start() {
   };
 
   const go = (to: Place, instant = world.calm) => {
+    leaveGround(false);
     const id = to === 'all' ? 'sun' : to;
     const km = rig.position.distanceTo(system.motion.position(id));
     if (to === 'all') system.overview(instant);
@@ -91,6 +93,72 @@ function start() {
     e.preventDefault();
     go(id);
   }, listen);
+
+  // ---------- landing ----------
+  interface Descent {
+    id: WorldId;
+    land: () => void;
+    ready: boolean;
+    age: number;
+  }
+  let descent: Descent | undefined;
+  const land = (id: WorldId) => {
+    if (descent || system.stand) return;
+    // nobody can look around while the Sun races across the sky
+    if (Math.abs(clock.pace.rate) > 600) clock.level = 0;
+    const { site, ready } = system.descend(id, world.calm);
+    const mine: Descent = { id, ready: false, age: 0, land: () => system.touchDown(id, site) };
+    descent = mine;
+    ready.then(() => (mine.ready = true), (e) => {
+      console.error(e);
+      if (descent !== mine) return;
+      descent = undefined;
+      go(id);
+    });
+    trip.firstElementChild!.textContent = `Going down to ${WORLDS[id].name.replace('The ', 'the ')}`;
+    trip.classList.add('on');
+    show();
+  };
+  const leaveGround = (rise = true): void => {
+    descent = undefined;
+    if (!system.stand) return;
+    if (rise) blink();
+    system.takeOff();
+    root.classList.remove('landed');
+    if (rise) show();
+  };
+  /** Waits for the dive to end and the ground to be ready, then swaps one for the other in the dark. */
+  const settleDown = (dt: number) => {
+    if (!descent || rig.travelling || !descent.ready) return;
+    descent.age += dt;
+    dark = Math.min(1, descent.age / 0.35) + dt * 2.5;
+    if (descent.age < 0.45) return;
+    descent.land();
+    descent = undefined;
+    dark = 1.35;
+    root.classList.add('landed');
+    trip.classList.remove('on');
+    show();
+  };
+  for (const c of cards) {
+    c.querySelector('.land')?.addEventListener('click', () => land(c.id as WorldId), listen);
+    c.querySelector('.leave')?.addEventListener('click', () => {
+      leaveGround();
+      c.querySelector<HTMLElement>('.land')?.focus({ preventScroll: true });
+    }, listen);
+    c.querySelector('.jump')?.addEventListener('click', () => system.stand?.leap.jump(), listen);
+  }
+  const showJump = () => {
+    const leap = system.stand?.leap;
+    const card = leap && cards.find((c) => c.id === here);
+    if (!card) return;
+    const { airborne, height, left } = leap;
+    card.querySelector<HTMLButtonElement>('.jump')!.disabled = airborne;
+    const note = card.querySelector('.air')!;
+    const up = height < 10 ? height.toFixed(1) : Math.round(height).toLocaleString('en');
+    const wait = left < 100 ? Math.ceil(left) : Math.round(left / 60);
+    note.textContent = airborne ? `${up} metres up. Down again in ${wait} ${left < 100 ? 'second' : 'minute'}${wait === 1 ? '' : 's'}${left > 100 && clock.level === 0 ? ', or sooner if you speed up time' : ''}.` : system.eclipsed ? `${WORLDS[companionOf(system.stand!.id)!].name} hides the Sun at this moment.` : '';
+  };
 
   // ---------- clouds that can be lifted ----------
   let veil = 1;
@@ -136,6 +204,9 @@ function start() {
   }
 
   // ---------- steering ----------
+  /** On the ground the point under the pointer or between the fingers stays where it is. */
+  const zoom = (factor: number, x = innerWidth / 2, y = innerHeight / 2) =>
+    system.stand ? system.stand.zoom(factor, (x * 2 - innerWidth) / innerHeight, 1 - (y * 2) / innerHeight) : rig.zoom(factor);
   const fingers = new Map<number, { x: number; y: number }>();
   let travelled = 0;
   let spread = 0;
@@ -161,9 +232,13 @@ function start() {
     travelled += Math.abs(dx) + Math.abs(dy);
     if (fingers.size === 2) {
       const now = gap();
-      if (spread > 0 && now > 0) rig.zoom(spread / now);
+      const [a, b] = [...fingers.values()] as [typeof f, typeof f];
+      if (spread > 0 && now > 0) zoom(spread / now, (a.x + b.x) / 2, (a.y + b.y) / 2);
       spread = now;
-    } else if (fingers.size === 1) rig.turn(dx * 0.021, dy * 0.017);
+    } else if (fingers.size === 1) {
+      if (system.stand) system.stand.turn(dx * 0.036, dy * 0.036);
+      else rig.turn(dx * 0.021, dy * 0.017);
+    }
   }, listen);
   const release = (e: PointerEvent) => {
     if (!fingers.delete(e.pointerId)) return;
@@ -171,7 +246,7 @@ function start() {
     if (!fingers.size) root.classList.remove('steering');
     if (e.type === 'pointerup' && travelled < 6) {
       const id = under(e.clientX, e.clientY);
-      if (id && id !== rig.focus) go(id);
+      if (id && id !== rig.focus && !descent) go(id);
     }
   };
   canvas.addEventListener('pointerup', release, listen);
@@ -183,22 +258,31 @@ function start() {
   addEventListener('wheel', (e) => {
     if ((e.target as Element).closest('.credits, .rail')) return;
     e.preventDefault();
-    rig.zoom(Math.exp(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0016));
+    zoom(Math.exp(Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode ? 30 : 1))) * 0.0016), e.clientX, e.clientY);
   }, { passive: false, ...listen });
   addEventListener('keydown', (e) => {
     if ((e.target as Element).closest('input') || e.ctrlKey || e.metaKey || e.altKey) return;
     const order: Place[] = ['all', ...TOUR];
     const at = order.indexOf(here === 'all' ? 'all' : (WORLDS[here].parent ?? 'sun') === 'sun' ? here : WORLDS[here].parent!);
+    const { stand } = system;
     const act: Record<string, () => void> = {
       ArrowRight: () => go(order[Math.min(order.length - 1, at + 1)]!),
       ArrowLeft: () => go(order[Math.max(0, at - 1)]!),
-      ArrowUp: () => rig.zoom(0.75),
-      ArrowDown: () => rig.zoom(1.33),
-      '+': () => rig.zoom(0.75),
-      '=': () => rig.zoom(0.75),
-      '-': () => rig.zoom(1.33),
-      Escape: () => go('all'),
+      ArrowUp: () => zoom(0.75),
+      ArrowDown: () => zoom(1.33),
+      '+': () => zoom(0.75),
+      '=': () => zoom(0.75),
+      '-': () => zoom(1.33),
+      Escape: () => (stand ? leaveGround() : go('all')),
+      ...(stand && {
+        ArrowRight: () => stand.turn(-3, 0),
+        ArrowLeft: () => stand.turn(3, 0),
+        ArrowUp: () => stand.turn(0, 3),
+        ArrowDown: () => stand.turn(0, -3),
+      }),
     };
+    // Space presses a focused button or link by itself
+    if (stand && !(e.target as Element).closest('a, button')) act[' '] = () => stand.leap.jump();
     if (!act[e.key]) return;
     e.preventDefault();
     act[e.key]!();
@@ -250,18 +334,20 @@ function start() {
     system.veil += (veil - system.veil) * (1 - Math.exp(-dt * 2.6));
     world.frame(0, 0, 0, 0, 0, now / 1000, dt);
     dark = Math.max(0, dark - dt * 2.5);
-    canvas.style.opacity = String(1 - dark);
-    labels.update(system.marks, rig.focus, rig.travelling && (rig.progress ?? 0) > 0.75, words);
+    settleDown(dt);
+    canvas.style.opacity = String(1 - Math.min(1, dark));
+    if (system.stand) showJump();
+    labels.update(system.marks, rig.focus, (rig.travelling && (rig.progress ?? 0) > 0.75) || system.overcast, words);
     if (flying !== rig.travelling) {
       flying = rig.travelling;
-      if (!flying) trip.classList.remove('on');
+      if (!flying && !descent) trip.classList.remove('on');
       show();
     }
     if (now - told > 200) {
       told = now;
       const times = rig.speed / C_KM_S;
       trip.lastElementChild!.textContent = times > 1.5 ? `You are flying at ${brisk.format(times)} times the speed of light.` : '';
-      words = rig.travelling ? undefined : cards.find((c) => c.id === here)?.getBoundingClientRect();
+      words = rig.travelling || descent ? undefined : cards.find((c) => c.id === here)?.getBoundingClientRect();
       showTime();
     }
   };
@@ -297,7 +383,7 @@ function start() {
     if (known(id) && id !== here) go(id);
   }, listen);
 
-  if (import.meta.env.DEV || location.search.includes('shoot')) Object.assign(window, { system, world, go });
+  if (import.meta.env.DEV || location.search.includes('shoot')) Object.assign(window, { system, world, go, land });
 }
 
 function fail(error?: unknown) {
