@@ -1,52 +1,22 @@
 // Walks through the page the way a visitor would and reports what does not hold. Usage: node tools/walk.mjs <url> [out_dir]
-import puppeteer from 'puppeteer-core';
+import { check, clean, finish, intercept, launch, listen, open as openAt, refuse, settle, text, wait } from './visitor.mjs';
 
 const [url, out] = process.argv.slice(2);
-const args = ['--use-angle=vulkan', '--enable-features=Vulkan', '--ignore-gpu-blocklist', '--enable-gpu', '--no-first-run', '--autoplay-policy=no-user-gesture-required'];
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-let failed = 0;
-const check = (name, ok, detail = '') => {
-  if (!ok) failed++;
-  console.log(ok ? 'ok  ' : 'FAIL', name, detail);
-};
-const launch = () => puppeteer.launch({ executablePath: process.env.CHROMIUM ?? '/usr/bin/chromium', headless: true, args });
-const open = async (browser, hash = '', before) => {
-  const page = await browser.newPage();
-  page.errors = [];
-  page.on('pageerror', (e) => page.errors.push(String(e)));
-  page.on('console', (m) => m.type() === 'error' && page.errors.push(m.text()));
-  page.on('response', (r) => r.status() >= 400 && page.errors.push(`${r.status()} ${r.url()}`));
-  await page.setViewport({ width: 1440, height: 860 });
-  await before?.(page);
-  await page.goto(url + hash, { waitUntil: 'load' });
-  return page;
-};
+const open = (browser, hash = '', before) => openAt(browser, url + hash, before);
 const ready = (page) => page.waitForFunction(() => document.querySelector('.loading.done') && !document.querySelector('.hud').hidden, { timeout: 40000 });
 const shown = (page) =>
   page.$$eval('.beat', (all) => all.filter((b) => getComputedStyle(b).visibility === 'visible' && b.classList.contains('on')).map((b) => b.closest('.chapter').id).join());
-const text = (page, selector) => page.$eval(selector, (e) => e.textContent.trim());
 const shot = (page, name) => out && page.screenshot({ path: `${out}/walk-${name}.jpg`, type: 'jpeg', quality: 85 });
-const intercept = (pattern, answer) => async (page) => {
-  await page.setRequestInterception(true);
-  page.on('request', (r) => (pattern.test(new URL(r.url()).pathname) ? answer(r) : r.continue()));
-};
-const refuse = (r) => r.abort();
 const fallback = (page) =>
   page.waitForFunction(() => {
     const style = (e) => getComputedStyle(e);
     return style(document.querySelector('.loading')).display === 'none' && [...document.querySelectorAll('.beat')].every((b) => style(b).visibility === 'visible' && style(b).opacity === '1');
   }, { timeout: 20000 }).then(() => true, () => false);
-const clean = (page, when) => check(`no errors ${when}`, !page.errors.length, page.errors.slice(0, 3).join(' | '));
-
-const settle = (run) => run.catch((e) => check('ran to the end', false, String(e)));
 
 async function visit() {
   const browser = await launch();
   const t0 = Date.now();
-  const page = await open(browser, '', (p) => p.evaluateOnNewDocument(() => {
-    const Real = AudioContext;
-    window.AudioContext = class extends Real { constructor(...a) { super(...a); window.heard = this; } };
-  }));
+  const page = await open(browser, '', listen);
   await ready(page);
   console.log('     first scene after', Date.now() - t0, 'ms');
   await wait(900);
@@ -60,6 +30,7 @@ async function visit() {
   check('the wheel scrolls', (await page.evaluate(() => scrollY)) > 2000);
   const links = await page.$$('.spectrum a');
   check('one line in the spectrum per chapter', links.length === 12);
+  check('a door leads to Near Light', await page.$eval('.near', (a) => a.href.endsWith('solar-system.html') && a.offsetParent !== null || getComputedStyle(a).position === 'fixed'));
   await links[7].click();
   await wait(2600);
   check('a spectrum line jumps to its chapter', (await shown(page)) === 'blackhole', await shown(page));
@@ -201,5 +172,4 @@ async function brokenBirthday() {
 }
 
 await Promise.all([visit(), deepLink(), calm(), withoutWebGL(), brokenScene(), brokenCode(), stalledScene(), brokenBirthday()].map(settle));
-console.log(failed ? `${failed} failed` : 'all good');
-process.exit(failed ? 1 : 0);
+finish();
