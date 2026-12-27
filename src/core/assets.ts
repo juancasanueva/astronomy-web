@@ -11,7 +11,12 @@ const textures = new TextureLoader();
 const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
 function once<T>(key: string, make: () => Promise<T>): Promise<T> {
-  if (!cache.has(key)) cache.set(key, make());
+  if (!cache.has(key)) {
+    const made = make();
+    cache.set(key, made);
+    // whatever failed may be asked for again
+    made.catch(() => cache.delete(key));
+  }
   return cache.get(key) as Promise<T>;
 }
 

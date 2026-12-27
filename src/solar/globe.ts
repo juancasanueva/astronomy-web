@@ -1,4 +1,4 @@
-import { AdditiveBlending, CustomBlending, DoubleSide, Group, type IUniform, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SphereGeometry, type Texture, Vector3, Vector4 } from 'three';
+import { AdditiveBlending, CustomBlending, DataTexture, DoubleSide, Group, type IUniform, Mesh, OneFactor, OneMinusSrcAlphaFactor, PlaneGeometry, ShaderMaterial, SphereGeometry, type Texture, Vector3, Vector4 } from 'three';
 import { noise, texture } from '../core/assets';
 import { NOISE } from '../shaders/glsl';
 import { AIR, GLOBE_VERT, LIGHT, MAPPING, SLOT } from './glsl';
@@ -165,7 +165,7 @@ void main(){
   float under = pow(textureGrad(uExtra, drift + fall, gx, gy).r, 1.25);
   float day = max(sun, 0.) * smoothstep(-.02, .06, sun);
   float ripple = .012 + .02*uAir.x*0.;
-  float glint = pow(max(dot(normalize(d + .035*vec3(n3(d*220.), n3(d*220. + 3.), n3(d*220. + 8.))*smoothstep(.01, .002, foot)), h), 0.), 340.)*3.2 + pow(max(dot(d, h), 0.), 60.)*.09;
+  float glint = pow(max(dot(normalize(d + .035*vec3(n3(d*220.), n3(d*220. + 3.), n3(d*220. + 8.))*smoothstep(.01, .002, foot)), h), 0.), 420.)*1.7 + pow(max(dot(d, h), 0.), 60.)*.09;
   float sky = pow(1. - mu, 5.)*.25;
   vec3 ground = c*day*(1. - .62*under) + sea*(glint*(1. - under)*day*vec3(1., .93, .80) + sky*vec3(.25, .45, .9)*day);
   float puff = .82 + .30*(cloud - under)*4.*smoothstep(0., .4, day);
@@ -364,11 +364,16 @@ export class Globe {
     return this.look.kind === 'VEILED';
   }
 
-  /** The small map, enough for a distant disc. */
+  /** The small map, enough for a distant disc. If it cannot be had, the world shows its average colour. */
   async glimpse(): Promise<void> {
-    const { id } = this.world;
+    const { id, colour } = this.world;
+    const plain = () => {
+      const t = new DataTexture(new Uint8Array([...colour.map((c) => Math.round(255 * c ** (1 / 2.2))), 255]), 1, 1);
+      t.needsUpdate = true;
+      return t;
+    };
     const ice = this.look.kind === 'ICE';
-    const [n, small] = await Promise.all([noise(), texture(this.look.small ?? (ice ? `worlds/${id}.webp` : `worlds/${id}-s.webp`), { repeat: true, aniso: 8 })]);
+    const [n, small] = await Promise.all([noise(), texture(this.look.small ?? (ice ? `worlds/${id}.webp` : `worlds/${id}-s.webp`), { repeat: true, aniso: 8 }).catch(plain)]);
     this.uniforms.uNoise!.value = n;
     this.uniforms.uSmall!.value = small;
     this.uniforms.uMap!.value ??= small;
@@ -398,6 +403,9 @@ export class Globe {
       const img = map.image as { width: number; height: number };
       u.uTexel!.value = { x: 1 / img.width, y: 1 / img.height };
       this.fadeIn = true;
+    }).catch((e) => {
+      this.wanted = false; // the next visit tries again
+      throw e;
     });
   }
   private fadeIn = false;
